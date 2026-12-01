@@ -2446,3 +2446,12 @@ html.print-pdf .fw-retorno-via { animation: none !important; }
 .tela-cheia:hover, .tela-cheia:focus-visible { opacity: 1; }
 .tela-cheia .icone { width: 24px; height: 24px; fill: currentColor; }
 @media print { .tela-cheia { display: none; } }
+
+/* Aula 05: regras e passos da Ponderada 2, lidos do fundo da sala antes da prova. */
+.reveal .tabela-regras td { font-size: 24px; padding: 20px 18px; }
+.reveal .tabela-regras td:first-child { width: 210px; }
+.reveal .passos-prova { gap: 12px; }
+.reveal .passos-prova p { font-size: 22px; font-weight: 300; }
+.reveal .passos-prova li { grid-template-columns: 60px 1fr; padding: 0 22px 0 0; align-items: stretch; }
+.reveal .passos-prova .daily-numero { height: auto; min-height: 64px; font-size: 28px; }
+.reveal .passos-prova p { align-self: center; padding: 8px 0; }

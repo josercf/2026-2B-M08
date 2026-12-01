@@ -109,9 +109,10 @@ def test_abre_pelo_resgate_e_pela_verificacao_do_preparo():
     secoes = _secoes()
     assert 'class="cover-slide"' in secoes[0]
     assert 'id="agenda"' in secoes[1]
-    assert 'id="resgate"' in secoes[2]
+    # Slides 3 a 7: daily, chave da OpenRouter e Ponderada 2, que vêm antes da prova.
+    assert 'id="resgate"' in secoes[7]
     preparo = [i for i, s in enumerate(secoes) if 'id="preparo"' in s]
-    assert preparo and preparo[0] <= 5
+    assert preparo and preparo[0] <= 10
     assert 'class="quiz-slide"' in secoes[preparo[0]]
 
 
@@ -283,3 +284,38 @@ def test_pratica_de_estabilidade_distribui_carteiras_e_pede_recomendacao_condici
     assert "ADR" not in re.sub(r"<h2>.*?</h2>", "", obrigatorio)
     assert "ADR completo" in estab.split('class="passo-extensao"')[1]
     assert "Checagem aos 4 min" in estab
+
+
+def test_daily_e_orientacoes_vem_antes_do_conteudo():
+    secoes = _secoes()
+    ordem = ["daily", "openrouter-chave", "openrouter-usos", "ponderada2-regras", "ponderada2-passos"]
+    for i, ident in enumerate(ordem):
+        assert 'id="%s"' % ident in secoes[2 + i]
+    assert 'data-minutos="15"' in secoes[2]
+    agenda = secoes[1]
+    assert "Chave da OpenRouter" in agenda and "encerra às 16h" in agenda
+
+
+def test_slides_da_openrouter_nao_expoem_chave_e_mantem_a_chave_no_backend():
+    html = _html()
+    # Nenhuma chave de verdade no deck: só o prefixo ilustrativo.
+    assert not re.search(r"sk-or-[A-Za-z0-9-]{8,}", html)
+    chave = _texto(_secao("openrouter-chave"))
+    for trecho in ["OPENROUTER_API_KEY", ".gitignore", ".env.example", "só o FastAPI", "max_tokens"]:
+        assert trecho in chave, trecho
+    usos = _texto(_secao("openrouter-usos"))
+    for trecho in ["máximo Sharpe", "fora da amostra", "correlação média", "todo número do texto existe no JSON"]:
+        assert trecho in usos, trecho
+    assert os.path.exists(os.path.join(RAIZ, "exemplos", "aula06-api-carteira", "backend", "interpretacao.py"))
+
+
+def test_regras_da_ponderada_2_estao_em_slide_separado_dos_passos():
+    regras = _texto(_secao("ponderada2-regras"))
+    for trecho in ["Prova virtual", "Sem consulta", "bloqueia a prova", "nota zero",
+                   "curtas e objetivas", "seu artefato", "encerra às 16h, sem prorrogação"]:
+        assert trecho in regras, trecho
+    passos = _texto(_secao("ponderada2-passos"))
+    for trecho in ["tela inteira", "Entregar", "PDF", "Adalove", "Saia da sala", "último colega"]:
+        assert trecho in passos, trecho
+    # A ordem dos passos é a ordem da aplicação.
+    assert passos.index("Entregar") < passos.index("Adalove") < passos.index("Saia da sala")

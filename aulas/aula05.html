@@ -11,15 +11,16 @@
 
        Divisão dos 105 minutos de metodologia ativa (depois da daily de 15 min):
          Abertura (antes do Bloco 1)  slides 1 e 2   capa e agenda
-         Bloco 1 (0 a 15)             slides 3 a 5   resgate da Aula 04, o que o treino promete, Peer Instruction
-         Bloco 2 (15 a 30)            slides 6 a 9   treino e teste, animação do drawdown com previsão, esperado contra realizado
-         Bloco 3 (30 a 45)            slides 10 a 12 widget da janela de treino com previsão, resumo das 33 janelas e sua sobreposição, 3 anos de teste disjuntos
-         Bloco 4 (45 a 60)            slides 13 e 14 o backtest em código e a dupla no notebook (12 min)
-         Bloco 5 (60 a 75)            slides 15 a 17 sensibilidade: previsão, widget e resultado
-         Bloco 6 (75 a 90)            slides 18 a 23 animação da janela, estabilidade, custo da reotimização, ADR, dupla (8 min) e escolha coletiva (4 min)
-         Bloco 7 (90 a 105)           slides 24 a 29 quiz, notebook, A4, Ponderada 2, referências
+         Antes da prova               slides 3 a 7   daily, chave da OpenRouter no projeto, regras e passos da Ponderada 2 (encerra às 16h)
+         Bloco 1 (0 a 15)             slides 8 a 10   resgate da Aula 04, o que o treino promete, Peer Instruction
+         Bloco 2 (15 a 30)            slides 11 a 14   treino e teste, animação do drawdown com previsão, esperado contra realizado
+         Bloco 3 (30 a 45)            slides 15 a 17 widget da janela de treino com previsão, resumo das 33 janelas e sua sobreposição, 3 anos de teste disjuntos
+         Bloco 4 (45 a 60)            slides 18 e 19 o backtest em código e a dupla no notebook (12 min)
+         Bloco 5 (60 a 75)            slides 20 a 22 sensibilidade: previsão, widget e resultado
+         Bloco 6 (75 a 90)            slides 23 a 28 animação da janela, estabilidade, custo da reotimização, ADR, dupla (8 min) e escolha coletiva (4 min)
+         Bloco 7 (90 a 105)           slides 29 a 34 quiz, notebook, A4, Ponderada 2, referências
 
-       Se o tempo apertar, cortar primeiro o slide 13 (o código já está no notebook) e reduzir
+       Se o tempo apertar, cortar primeiro o slide 18 (o código já está no notebook) e reduzir
        a escolha coletiva para dois itens. -->
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
@@ -56,6 +57,8 @@
           </thead>
           <tbody>
             <tr><td>Daily</td><td>O que fiz, o que vou fazer, impedimentos</td></tr>
+            <tr><td>IA</td><td>Chave da OpenRouter no projeto</td></tr>
+            <tr><td>P2</td><td>Ponderada 2, prova virtual que encerra às 16h</td></tr>
             <tr><td>1</td><td>Resgate da fronteira da Aula 04</td></tr>
             <tr><td>2</td><td>O otimizador converge para o passado</td></tr>
             <tr><td>3</td><td>A janela de treino desliza</td></tr>
@@ -72,6 +75,142 @@
       </section>
 
       <!-- 3 -->
+      <section class="content-slide slide-daily" id="daily">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>Daily dos grupos</h2>
+        </div>
+        <div class="daily">
+          <ol class="daily-perguntas">
+            <li class="entrada" style="--atraso: 0.2s"><span class="daily-numero">1</span><p>O que fiz no otimizador desde a última daily</p></li>
+            <li class="entrada" style="--atraso: 0.4s"><span class="daily-numero">2</span><p>O que vou fazer até a review da Sprint 4, em 04/12</p></li>
+            <li class="entrada" style="--atraso: 0.6s"><span class="daily-numero">3</span><p>O que está me impedindo</p></li>
+          </ol>
+          <div class="daily-relogio">
+            <div class="cronometro cronometro-grande" id="cronometro-daily" data-minutos="15" data-ampulheta
+                 data-marcos="13" data-marco-texto="Faltam 2 minutos: fechem os impedimentos"></div>
+          </div>
+        </div>
+        <aside class="notes">Cada grupo diz o estado do otimizador da Sprint 4 e as datas da janela de dados que usou para calcular a fronteira do A4.</aside>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4</p>
+          <p class="footer-page">3</p>
+        </div>
+      </section>
+
+      <!-- 4 -->
+      <section class="content-slide" id="openrouter-chave">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>Chave da OpenRouter no projeto</h2>
+        </div>
+        <div class="side-by-side">
+          <pre class="code-compact" style="max-height: 400px"><code># backend/.env, fora do git
+OPENROUTER_API_KEY=sk-or-...
+LLM_MODELO=openai/gpt-4o-mini
+
+# backend/interpretacao.py
+chave = os.environ["OPENROUTER_API_KEY"]
+resposta = httpx.post(
+    "https://openrouter.ai/api/v1/chat/completions",
+    headers={"Authorization": "Bearer " + chave},
+    json={"model": os.environ["LLM_MODELO"],
+          "temperature": 0.2,
+          "max_tokens": 600,
+          "messages": [{"role": "user",
+                        "content": prompt}]},
+    timeout=60)
+escolha = resposta.json()["choices"].pop(0)
+texto = escolha["message"]["content"]</code></pre>
+          <table class="tabela-leitura">
+            <tr><td>Onde fica</td><td>no <code>.env</code> do backend, listado no <code>.gitignore</code>; o repositório leva só o <code>.env.example</code>, sem a chave</td></tr>
+            <tr><td>Quem chama</td><td>só o FastAPI. O frontend chama a rota do backend e nunca recebe a chave</td></tr>
+            <tr><td>Onde não entra</td><td>código, notebook, commit, print de tela e mensagem do grupo</td></tr>
+            <tr><td>Custo</td><td>cada chamada consome crédito: modelo de baixo custo, <code>max_tokens</code> definido e nenhuma chamada dentro de laço</td></tr>
+            <tr><td>Chave exposta</td><td>avisar o professor no mesmo dia, para a troca da chave</td></tr>
+          </table>
+        </div>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4</p>
+          <p class="footer-page">4</p>
+        </div>
+      </section>
+
+      <!-- 5 -->
+      <section class="content-slide" id="openrouter-usos">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>Usos da chave no projeto</h2>
+        </div>
+        <table class="tabela-leitura tabela-compacta">
+          <thead><tr><th>Uso</th><th>O que vai no prompt</th><th>O que conferir na resposta</th></tr></thead>
+          <tbody>
+            <tr><td>Explicar a carteira de máximo Sharpe ao gestor</td><td>o JSON do otimizador: pesos, retorno, volatilidade e Sharpe, em porcentagem</td><td>todo número do texto existe no JSON</td></tr>
+            <tr><td>Ler o teste fora da amostra</td><td>esperado e realizado das duas carteiras e o drawdown do período de teste</td><td>o texto cita a janela de treino e a de teste e não promete retorno</td></tr>
+            <tr><td>Apontar os ativos que diversificam</td><td>a correlação média de cada ativo</td><td>cada número está ligado ao ativo certo</td></tr>
+            <tr class="linha-destaque"><td>Fora do uso</td><td>pedir ao modelo os pesos, o retorno ou o Sharpe</td><td>o cálculo vem do otimizador, que tem teste</td></tr>
+          </tbody>
+        </table>
+        <div class="faixa-nota">
+          <svg class="icone" aria-hidden="true"><use href="../assets/icons/icones.svg#code"></use></svg>
+          <p>Exemplo completo, com o prompt e a conferência dos números: <a href="https://github.com/josercf/2026-2B-M08/blob/main/exemplos/aula06-api-carteira/backend/interpretacao.py" target="_blank" rel="noopener">exemplos/aula06-api-carteira/backend/interpretacao.py</a>. A interpretação com LLM é avaliada no A5.</p>
+        </div>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4</p>
+          <p class="footer-page">5</p>
+        </div>
+      </section>
+
+      <!-- 6 -->
+      <section class="content-slide" id="ponderada2-regras">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>Regras da Ponderada 2</h2>
+        </div>
+        <table class="tabela-leitura tabela-regras">
+          <tr><td>Formato</td><td>Prova virtual, no notebook de cada aluno, em tela cheia e com a tela inteira compartilhada. Individual, 3 pontos.</td></tr>
+          <tr><td>Consulta</td><td>Sem consulta: nenhum material, site, IA ou colega.</td></tr>
+          <tr class="linha-destaque"><td>Saída da tela</td><td>Sair da tela cheia, trocar de aba ou de janela bloqueia a prova. Prova bloqueada fica com nota zero.</td></tr>
+          <tr><td>Discursivas</td><td>Respostas curtas e objetivas, com o que você aplicou no seu artefato.</td></tr>
+          <tr class="linha-destaque"><td>Horário</td><td>A prova encerra às 16h, sem prorrogação.</td></tr>
+        </table>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4</p>
+          <p class="footer-page">6</p>
+        </div>
+      </section>
+
+      <!-- 7 -->
+      <section class="content-slide" id="ponderada2-passos">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>Ponderada 2: da entrada à entrega</h2>
+        </div>
+        <ol class="daily-perguntas passos-prova">
+          <li><span class="daily-numero">1</span><p>Feche os outros programas e silencie as notificações.</p></li>
+          <li><span class="daily-numero">2</span><p>Abra <a href="../p2/">josercf.github.io/2026-2B-M08/p2</a>, informe nome e sobrenome, compartilhe a <strong>tela inteira</strong> e aguarde a aprovação da entrada.</p></li>
+          <li><span class="daily-numero">3</span><p>Entre em tela cheia. As questões aparecem quando o professor inicia a prova.</p></li>
+          <li><span class="daily-numero">4</span><p>Ao terminar, clique em <strong>Entregar</strong> e baixe o comprovante em PDF.</p></li>
+          <li><span class="daily-numero">5</span><p>Suba o PDF na Adalove, na atividade da Ponderada 2.</p></li>
+          <li><span class="daily-numero">6</span><p>Saia da sala. A volta acontece só depois que o último colega entregar.</p></li>
+        </ol>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4</p>
+          <p class="footer-page">7</p>
+        </div>
+      </section>
+
+      <!-- 8 -->
       <section class="content-slide" id="resgate">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -96,11 +235,11 @@
         </div>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4</p>
-          <p class="footer-page">3</p>
+          <p class="footer-page">8</p>
         </div>
       </section>
 
-      <!-- 4 -->
+      <!-- 9 -->
       <section class="content-slide" id="promessa">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -118,11 +257,11 @@
         <p>Cesta de referência de 15 ativos, Adj Close, 499 pregões de treino. CDI de 12,00% ao ano no treino como taxa livre de risco.</p>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4 &middot; [1]</p>
-          <p class="footer-page">4</p>
+          <p class="footer-page">9</p>
         </div>
       </section>
 
-      <!-- 5 -->
+      <!-- 10 -->
       <section class="quiz-slide" id="preparo">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -156,18 +295,18 @@
         </div>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4</p>
-          <p class="footer-page">5</p>
+          <p class="footer-page">10</p>
         </div>
       </section>
 
-      <!-- 6 -->
+      <!-- 11 -->
       <section class="section-slide">
         <div class="accent-bar"></div>
         <h2>O otimizador converge para o passado</h2>
         <h3>Treino, teste e a comparação entre esperado e realizado</h3>
       </section>
 
-      <!-- 7 -->
+      <!-- 12 -->
       <section class="content-slide" id="treino-teste">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -192,11 +331,11 @@
         </div>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4 &middot; [1]</p>
-          <p class="footer-page">7</p>
+          <p class="footer-page">12</p>
         </div>
       </section>
 
-      <!-- 8 -->
+      <!-- 13 -->
       <section class="content-slide" id="animacao-drawdown">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -214,11 +353,11 @@
         </video>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4 &middot; [1] [3]</p>
-          <p class="footer-page">8</p>
+          <p class="footer-page">13</p>
         </div>
       </section>
 
-      <!-- 9 -->
+      <!-- 14 -->
       <section class="content-slide" id="esperado-realizado">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -242,11 +381,11 @@
         </div>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4 &middot; retorno e volatilidade anualizados por 252 &middot; [1] [6]</p>
-          <p class="footer-page">9</p>
+          <p class="footer-page">14</p>
         </div>
       </section>
 
-      <!-- 10 -->
+      <!-- 15 -->
       <section class="content-slide" id="widget-janela">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -262,11 +401,11 @@
              data-inicial="0" data-objetivo="max_sharpe" data-largura="1000" data-altura="300"></div>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4 &middot; treino de 24 meses, teste nos 12 seguintes &middot; marca coral: peso da janela anterior</p>
-          <p class="footer-page">10</p>
+          <p class="footer-page">15</p>
         </div>
       </section>
 
-      <!-- 11 -->
+      <!-- 16 -->
       <section class="content-slide" id="resumo-janelas">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -288,11 +427,11 @@
         <p><strong>As 33 janelas se sobrepõem.</strong> Duas vizinhas compartilham 11 dos 12 meses de teste (91,60% dos pregões, na mediana), e um mesmo pregão entra no teste de até 12 janelas: os 8.231 pregões de teste somados são 915 pregões distintos.</p>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4 &middot; treinos de 01/2021 a 09/2023, testes até 08/2026 &middot; [1] [5]</p>
-          <p class="footer-page">11</p>
+          <p class="footer-page">16</p>
         </div>
       </section>
 
-      <!-- 12 -->
+      <!-- 17 -->
       <section class="content-slide" id="janelas-disjuntas">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -312,11 +451,11 @@
         <p><strong>Por que 33 janelas não equivalem a 33 experimentos.</strong> Janelas que dividem 11 meses de teste medem quase o mesmo período, e o resultado de uma praticamente repete o da vizinha. Na base cabem só três anos de teste disjuntos, as janelas 1, 13 e 25, e são eles os experimentos independentes. Nas 12 escolhas possíveis de mês de partida para os blocos, o máximo Sharpe entrega menos que prometeu em pelo menos 2 blocos em todas.</p>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4 &middot; treino de 24 meses imediatamente antes de cada teste &middot; [1] [5]</p>
-          <p class="footer-page">12</p>
+          <p class="footer-page">17</p>
         </div>
       </section>
 
-      <!-- 13 -->
+      <!-- 18 -->
       <section class="content-slide" id="backtest-codigo">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -351,11 +490,11 @@ realizado(w, teste, cdi.reindex(teste.index))</code></pre>
         </div>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4 &middot; [3]</p>
-          <p class="footer-page">13</p>
+          <p class="footer-page">18</p>
         </div>
       </section>
 
-      <!-- 14 -->
+      <!-- 19 -->
       <section class="exercise-slide" id="pratica-backtest">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -379,18 +518,18 @@ realizado(w, teste, cdi.reindex(teste.index))</code></pre>
         <p><a href="https://colab.research.google.com/github/josercf/2026-2B-M08/blob/main/notebooks/aula05.ipynb" target="_blank" rel="noopener">Abrir o notebook da Aula 05 no Colab</a></p>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4</p>
-          <p class="footer-page">14</p>
+          <p class="footer-page">19</p>
         </div>
       </section>
 
-      <!-- 15 -->
+      <!-- 20 -->
       <section class="section-slide">
         <div class="accent-bar"></div>
         <h2>Sensibilidade da fronteira</h2>
         <h3>Retorno esperado perturbado ou covariância de Ledoit-Wolf</h3>
       </section>
 
-      <!-- 16 -->
+      <!-- 21 -->
       <section class="content-slide" id="widget-sensibilidade">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -406,11 +545,11 @@ realizado(w, teste, cdi.reindex(teste.index))</code></pre>
              data-inicial="base" data-objetivo="max_sharpe" data-largura="900" data-altura="250"></div>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4 &middot; treino 2023 e 2024, sinal de cada perturbação sorteado com semente fixa</p>
-          <p class="footer-page">16</p>
+          <p class="footer-page">21</p>
         </div>
       </section>
 
-      <!-- 17 -->
+      <!-- 22 -->
       <section class="content-slide" id="sensibilidade">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -435,11 +574,11 @@ realizado(w, teste, cdi.reindex(teste.index))</code></pre>
         </div>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4 &middot; [2] [4] [7]</p>
-          <p class="footer-page">17</p>
+          <p class="footer-page">22</p>
         </div>
       </section>
 
-      <!-- 18 -->
+      <!-- 23 -->
       <section class="content-slide" id="animacao-janela">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -457,11 +596,11 @@ realizado(w, teste, cdi.reindex(teste.index))</code></pre>
         </video>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4 &middot; [1]</p>
-          <p class="footer-page">18</p>
+          <p class="footer-page">23</p>
         </div>
       </section>
 
-      <!-- 19 -->
+      <!-- 24 -->
       <section class="content-slide" id="estabilidade">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -483,11 +622,11 @@ realizado(w, teste, cdi.reindex(teste.index))</code></pre>
         </div>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4 &middot; [1]</p>
-          <p class="footer-page">19</p>
+          <p class="footer-page">24</p>
         </div>
       </section>
 
-      <!-- 20 -->
+      <!-- 25 -->
       <section class="content-slide" id="custo-reotimizacao">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -510,11 +649,11 @@ realizado(w, teste, cdi.reindex(teste.index))</code></pre>
         </div>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4 &middot; trocado = soma de |&Delta;w| / 2 &middot; retorno médio diário vezes 252 &middot; [1]</p>
-          <p class="footer-page">20</p>
+          <p class="footer-page">25</p>
         </div>
       </section>
 
-      <!-- 21 -->
+      <!-- 26 -->
       <section class="content-slide" id="adr">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -546,11 +685,11 @@ retorno anual de 29,39% bruto e
         </div>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4 &middot; exemplo com a cesta de referência</p>
-          <p class="footer-page">21</p>
+          <p class="footer-page">26</p>
         </div>
       </section>
 
-      <!-- 22 -->
+      <!-- 27 -->
       <section class="exercise-slide" id="pratica-estabilidade">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -573,11 +712,11 @@ retorno anual de 29,39% bruto e
         </div>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4</p>
-          <p class="footer-page">22</p>
+          <p class="footer-page">27</p>
         </div>
       </section>
 
-      <!-- 23 -->
+      <!-- 28 -->
       <section class="content-slide" id="escolha-comite">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -621,11 +760,11 @@ retorno anual de 29,39% bruto e
         <p>Cada dupla decide antes do clique e defende a resposta com um número da aula.</p>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4</p>
-          <p class="footer-page">23</p>
+          <p class="footer-page">28</p>
         </div>
       </section>
 
-      <!-- 24 -->
+      <!-- 29 -->
       <section class="quiz-slide" id="quiz-final">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -679,11 +818,11 @@ retorno anual de 29,39% bruto e
         </div>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4</p>
-          <p class="footer-page">24</p>
+          <p class="footer-page">29</p>
         </div>
       </section>
 
-      <!-- 25 -->
+      <!-- 30 -->
       <section class="exercise-slide" id="notebook">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -703,11 +842,11 @@ retorno anual de 29,39% bruto e
         <p><a href="https://github.com/josercf/2026-2B-M08/blob/main/notebooks/aula05.ipynb" target="_blank" rel="noopener">Notebook no GitHub</a> &middot; <a href="https://colab.research.google.com/github/josercf/2026-2B-M08/blob/main/notebooks/aula05.ipynb" target="_blank" rel="noopener">Abrir no Colab</a></p>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4</p>
-          <p class="footer-page">25</p>
+          <p class="footer-page">30</p>
         </div>
       </section>
 
-      <!-- 26 -->
+      <!-- 31 -->
       <section class="content-slide" id="a4">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -732,11 +871,11 @@ retorno anual de 29,39% bruto e
         </div>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4</p>
-          <p class="footer-page">26</p>
+          <p class="footer-page">31</p>
         </div>
       </section>
 
-      <!-- 27 -->
+      <!-- 32 -->
       <section class="content-slide" id="ponderada2">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -745,7 +884,7 @@ retorno anual de 29,39% bruto e
           <h2>Ponderada 2 e a próxima aula</h2>
         </div>
         <table class="tabela-leitura">
-          <tr class="linha-destaque"><td>Ponderada 2</td><td>Prova em sala, hoje, em tela cheia no notebook. Individual, 3 pontos, 90 minutos: 16 questões objetivas com trechos de código e 2 discursivas.</td></tr>
+          <tr class="linha-destaque"><td>Ponderada 2</td><td>Prova virtual, hoje, em tela cheia no notebook. Individual, 3 pontos: 16 questões objetivas com trechos de código e 2 discursivas. Encerra às 16h, sem prorrogação.</td></tr>
           <tr><td>Conteúdo</td><td>Aulas 01 a 04 e o otimizador do turno 6: coleta e ausências, retorno e risco, correlação, testes, Monte Carlo e SLSQP</td></tr>
           <tr><td>Endereço</td><td><a href="../p2/">josercf.github.io/2026-2B-M08/p2</a></td></tr>
           <tr><td>Aula 06, 16/12/2026</td><td>React, FastAPI e interpretação com LLM sobre os números que o A4 calcula</td></tr>
@@ -756,11 +895,11 @@ retorno anual de 29,39% bruto e
         </div>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4</p>
-          <p class="footer-page">27</p>
+          <p class="footer-page">32</p>
         </div>
       </section>
 
-      <!-- 28 -->
+      <!-- 33 -->
       <section class="content-slide" id="referencias">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -780,11 +919,11 @@ retorno anual de 29,39% bruto e
         </ol>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 05 &middot; Sprint 4</p>
-          <p class="footer-page">28</p>
+          <p class="footer-page">33</p>
         </div>
       </section>
 
-      <!-- 29 -->
+      <!-- 34 -->
       <section class="end-slide">
         <h1>Até 16/12/2026</h1>
         <h3>Aula 06: Do Script ao Produto, React, FastAPI e Interpretação com LLM</h3>

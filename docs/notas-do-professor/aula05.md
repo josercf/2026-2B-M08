@@ -30,11 +30,11 @@ treino e teste.
 
 ## Bloco 1: resgate e Peer Instruction de abertura
 
-Resgate (slide 3): "A Aula 04 deixou prontas as duas carteiras ótimas e a fronteira de 50 pontos.
+Resgate (slide 8): "A Aula 04 deixou prontas as duas carteiras ótimas e a fronteira de 50 pontos.
 Elas foram escolhidas olhando só para o passado. O que garante que funcionam no ano seguinte?"
-Deixar duas ou três respostas sem corrigir e passar ao slide 4.
+Deixar duas ou três respostas sem corrigir e passar ao slide 9.
 
-Pergunta do slide 5: a carteira de máximo Sharpe otimizada em 2023 e 2024 promete Sharpe 2,11.
+Pergunta do slide 10: a carteira de máximo Sharpe otimizada em 2023 e 2024 promete Sharpe 2,11.
 Aplicada em 2025, o que ela entrega?
 
 | Alternativa | Correta | Erro que revela |
@@ -45,17 +45,17 @@ Aplicada em 2025, o que ela entrega?
 | Mais, porque o CDI subiu | não | inverte o papel do CDI no Sharpe: CDI maior diminui o numerador |
 
 Critério de discussão: entre 30% e 70% de acerto na primeira votação, dois minutos em dupla e nova
-votação. Abaixo de 30%, tocar o final da animação do drawdown (slide 8, últimos 6 segundos) antes da
-dupla. Acima de 70%, revelar e ir ao slide 6. Na revelação: acumulado de 10,96% contra 14,26% do
+votação. Abaixo de 30%, tocar o final da animação do drawdown (slide 13, últimos 6 segundos) antes da
+dupla. Acima de 70%, revelar e ir ao slide 11. Na revelação: acumulado de 10,96% contra 14,26% do
 CDI; CDI de 12,00% no treino e 14,32% no teste.
 
-**Turma sem pré-aula.** Se mais da metade não viu as animações, adiantar o slide 8 (animação do
-drawdown, 26 segundos) para antes da votação, com a previsão escrita do próprio slide 8. O Peer
-Instruction passa a medir a leitura do vídeo, e o Bloco 2 começa direto no slide 7.
+**Turma sem pré-aula.** Se mais da metade não viu as animações, adiantar o slide 13 (animação do
+drawdown, 26 segundos) para antes da votação, com a previsão escrita do próprio slide 13. O Peer
+Instruction passa a medir a leitura do vídeo, e o Bloco 2 começa direto no slide 12.
 
 ## Bloco 2: o otimizador converge para o passado
 
-Interação: pergunta disparada do slide 9, "que parte do resultado da Aula 04 o grupo ainda não
+Interação: pergunta disparada do slide 14, "que parte do resultado da Aula 04 o grupo ainda não
 tinha testado?". Resposta esperada: retorno, Sharpe e pesos das duas carteiras foram calculados e
 avaliados na mesma janela; nada foi medido fora dela.
 
@@ -68,8 +68,8 @@ avaliados na mesma janela; nada foi medido fora dela.
   piora?" Resposta: o número do notebook sobe e deixa de representar o que o comitê vai ver, porque
   o treino passa a conhecer dias posteriores ao teste. Erro comum: achar que sorteio é mais "científico" do que corte no
   tempo.
-- Slide 8: antes de tocar, cada dupla anota em que mês cada carteira atinge a maior queda e qual cai mais (resposta: máximo Sharpe, -8,49% em 08/04/2025; variância mínima, -4,75% em 13/08/2025). Conferir as
-  previsões ao fim, antes de ir ao slide 9.
+- Slide 13: antes de tocar, cada dupla anota em que mês cada carteira atinge a maior queda e qual cai mais (resposta: máximo Sharpe, -8,49% em 08/04/2025; variância mínima, -4,75% em 13/08/2025). Conferir as
+  previsões ao fim, antes de ir ao slide 14.
 
 ## Bloco 3: widget da janela de treino
 
@@ -81,19 +81,19 @@ máximo Sharpe troca de ativo quando a janela anda um mês.
   01/2023 a 12/2024).
 - Trocar para variância mínima e repetir: a marca coral (peso da janela anterior) fica quase em
   cima da barra.
-- Resposta da previsão (slide 11): mediana de 11,91% ao mês no máximo Sharpe, máximo de 32,32%;
+- Resposta da previsão (slide 16): mediana de 11,91% ao mês no máximo Sharpe, máximo de 32,32%;
   3,23% e 7,88% na variância mínima. Em 25 das 33 janelas o máximo Sharpe entregou menos do que
   prometeu; a variância mínima, em 14.
 - Pergunta socrática: "A variância mínima entregou mais do que prometeu na mediana (0,21 contra
   0,70). Isso quer dizer que ela é melhor?" Resposta esperada: quer dizer que a promessa dela é mais
   conservadora e depende menos do retorno estimado; melhor depende do perfil do cliente. Erro comum:
   escolher a carteira pelo Sharpe entregue de um único período.
-- Slide 11, sobreposição: duas janelas vizinhas compartilham 11 dos 12 meses de teste (91,60% dos
+- Slide 16, sobreposição: duas janelas vizinhas compartilham 11 dos 12 meses de teste (91,60% dos
   pregões, na mediana), e um mesmo pregão entra no teste de até 12 janelas; os 8.231 pregões de
   teste somados são 915 distintos. Pergunta socrática: "25 em 33 são 33 confirmações?" Resposta
   esperada: não, porque janelas vizinhas medem quase o mesmo período. Erro comum: ler a contagem
   como 33 experimentos e superestimar a evidência.
-- Slide 12, anos disjuntos: com a mesma regra de treino cabem três anos de teste sem sobreposição
+- Slide 17, anos disjuntos: com a mesma regra de treino cabem três anos de teste sem sobreposição
   (janelas 1, 13 e 25: 2023, 2024 e 2025). O máximo Sharpe entregou menos que prometeu em 2 de 3
   (0,67 contra 1,59 em 2023, 1,39 contra -0,25 em 2024, 2,11 contra -0,32 em 2025); a variância
   mínima, em 1 de 3. Nas 12 escolhas de mês de partida dos blocos, o máximo Sharpe fica abaixo em
@@ -106,14 +106,14 @@ máximo Sharpe troca de ativo quando a janela anda um mês.
 
 Interação: programação em dupla no notebook, seções 1 a 3, troca de papel aos 6 minutos.
 
-Prática em camadas (slide 14, cronômetro de 12 minutos):
+Prática em camadas (slide 19, cronômetro de 12 minutos):
 
 - **Obrigatório.** Rodar as seções 1 a 3, que já vêm escritas, e ler a tabela de esperado contra
   realizado; conferir o drawdown de -8,49% do máximo Sharpe; depois da troca de papel, auditar o
   desenho da seção 3: algum dado de 2025 entra na estimativa (look-ahead)? O CDI do teste é o
   comparador adequado? A dupla executa e audita, sem escrever código novo.
 - **Extensão.** Seção 4: medir a sobreposição das 33 janelas e dizer quantos experimentos
-  independentes elas contêm (o slide 12 tem a resposta).
+  independentes elas contêm (o slide 17 tem a resposta).
 - **Checagem aos 6 minutos.** Na volta pela sala: a tabela de esperado contra realizado está na
   tela e a dupla conferiu o drawdown. Dupla sem a tabela nesse ponto recebe ajuda antes da troca.
 - **Debrief (3 minutos finais do bloco).** Cada dupla relata o problema de desenho que procurou e
@@ -121,7 +121,7 @@ Prática em camadas (slide 14, cronômetro de 12 minutos):
   `retornos.loc["2023":"2024"]`, e o teste começa depois do último dia do treino. Benchmark: o
   CDI das datas do teste é a taxa livre do Sharpe realizado, e o comitê compara a carteira com ele.
 - **Contingência.** Se o Colab ou a rede falharem, a dupla segue a auditoria pelo código do slide
-  13 e pela tabela do slide 9, com o professor projetando a saída da seção 3 do notebook já
+  13 e pela tabela do slide 14, com o professor projetando a saída da seção 3 do notebook já
   executado.
 
 - Ponto de travamento comum: `retornos_teste @ w` com `w` numa ordem de ativos diferente da ordem
@@ -134,10 +134,10 @@ Prática em camadas (slide 14, cronômetro de 12 minutos):
 
 ## Bloco 5: sensibilidade da fronteira
 
-Interação: previsão antes do clique no widget do slide 16. Cada dupla escolhe entre "retorno
+Interação: previsão antes do clique no widget do slide 21. Cada dupla escolhe entre "retorno
 perturbado em 5 p.p." e "Ledoit-Wolf". Registrar a contagem no quadro.
 
-- Resultado (slide 17): o retorno perturbado troca 19,75% do máximo Sharpe e 0,00% da variância
+- Resultado (slide 22): o retorno perturbado troca 19,75% do máximo Sharpe e 0,00% da variância
   mínima; Ledoit-Wolf troca 1,91% e 1,81%. A PETR4 sobe de 17% para 27%.
 - Pergunta socrática: "Por que a variância mínima não se mexe com o retorno perturbado?" Resposta:
   a função objetivo dela é só `w @ cov @ w`; o retorno esperado não entra. Erro comum: achar que
@@ -152,14 +152,14 @@ perturbado em 5 p.p." e "Ledoit-Wolf". Registrar a contagem no quadro.
 
 ## Bloco 6: estabilidade, ADR e escolha coletiva
 
-Animação do slide 18: antes de tocar, cada dupla responde se o ativo de maior peso na primeira
+Animação do slide 23: antes de tocar, cada dupla responde se o ativo de maior peso na primeira
 janela continua no topo na última. Resposta: não; a PETR4 começa com 76,52% e perde espaço para
 BBAS3, GOLD11 e IVVB11.
 
-Slide 19: definir carteira trocada no quadro com um exemplo de dois ativos (60/40 para 40/60 troca
+Slide 24: definir carteira trocada no quadro com um exemplo de dois ativos (60/40 para 40/60 troca
 20%). Entre 2021-2022 e 2023-2024: 82,60% no máximo Sharpe e 33,23% na variância mínima.
 
-Slide 20, custo da reotimização. Começar pela premissa, que é hipótese de aula, sem dado de
+Slide 25, custo da reotimização. Começar pela premissa, que é hipótese de aula, sem dado de
 corretora: 0,10% sobre o valor negociado (compras mais vendas), sem custo na compra inicial, pesos
 constantes entre reotimizações, de 02/01/2023 a 31/08/2026 (915 pregões). Reotimizar o máximo
 Sharpe todo mês troca 156,87% da carteira por ano (13,25% por reotimização, na média) e custa 0,31
@@ -172,11 +172,11 @@ p.p. ao ano: retorno anual de 29,39% bruto e 29,08% líquido, Sharpe de 0,92 par
 - Pergunta socrática: "O que mudaria a conta?" Resposta: o custo real da corretora do parceiro,
   imposto sobre ganho de capital nas vendas e o tamanho do lote, nenhum deles medido aqui.
 
-Slide 21, ADR de exemplo: é exercício com a cesta de referência, sem valor de recomendação
+Slide 26, ADR de exemplo: é exercício com a cesta de referência, sem valor de recomendação
 prática. A decisão aparece como hipótese condicionada ao custo, com a carteira trocada por ano e o
 retorno líquido. O ADR do grupo que propuser frequência de reotimização segue o mesmo formato.
 
-Dupla de 8 minutos (slide 22), troca de papel aos 4 minutos. A seção 6 do notebook repete o
+Dupla de 8 minutos (slide 27), troca de papel aos 4 minutos. A seção 6 do notebook repete o
 widget do Bloco 5 e fica para casa.
 
 - **Obrigatório.** Seção 5: rodar a carteira trocada entre os treinos de 2021 e 2022 e de 2023 e
@@ -185,7 +185,7 @@ widget do Bloco 5 e fica para casa.
   de duas linhas, no formato "recomendamos ... se ...", com a carteira trocada medida, e lê para a
   dupla vizinha, que leu a outra carteira. O ADR completo fica para depois da aula.
 - **Extensão.** Depois da aula, para o A4: o ADR completo no modelo do curso, com o custo da
-  reotimização do slide 20.
+  reotimização do slide 25.
 - **Checagem aos 4 minutos.** A carteira trocada da carteira da dupla está anotada. Critério para a
   recomendação lida em voz alta: cita o número medido e diz a condição sob a qual o comitê pode usar
   os pesos.
@@ -193,7 +193,7 @@ widget do Bloco 5 e fica para casa.
 - **Contingência.** Se o notebook não rodar, a dupla escreve a recomendação com o número do slide
   19, projetado pelo professor.
 
-Escolha coletiva (slide 23, 4 minutos). Gabarito e o número que sustenta cada resposta:
+Escolha coletiva (slide 28, 4 minutos). Gabarito e o número que sustenta cada resposta:
 
 | Recomendação | Gabarito | Número que sustenta |
 |---|---|---|
@@ -207,12 +207,12 @@ teve Sharpe negativo em 5 das 33, lembrando que as janelas se sobrepõem. Um ano
 inteira comporta três anos de teste independentes; o comitê precisa saber disso.
 
 Na recomendação 3, o número que sustenta é a troca de pesos. A frequência de revisão que substitui o
-"um ano sem revisão" continua sendo hipótese: o slide 20 mostra a carteira trocada e o custo de cada
+"um ano sem revisão" continua sendo hipótese: o slide 25 mostra a carteira trocada e o custo de cada
 frequência, sem eleger uma.
 
 ## Bloco 7: quiz e amarração
 
-Quiz de três perguntas (slide 24):
+Quiz de três perguntas (slide 29):
 
 1. Vizinhas dividem 11 dos 12 meses de teste. Erro comum: "o treino de cada janela contém o teste";
    o teste sempre começa depois do último dia do treino. Na revelação: sem sobreposição cabem 3 anos
@@ -230,5 +230,5 @@ repositório, na pasta de avaliação do professor.
 
 ## Se o tempo apertar
 
-Cortar primeiro o slide 13 (o código está no notebook) e reduzir a escolha coletiva para os itens 1
+Cortar primeiro o slide 18 (o código está no notebook) e reduzir a escolha coletiva para os itens 1
 e 4. Não cortar o Bloco 5: a sensibilidade é o argumento técnico do ADR.
