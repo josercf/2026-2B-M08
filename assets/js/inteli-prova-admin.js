@@ -20,10 +20,12 @@
   var CHAVE = 'inteli-quiz-chave';
   var TITULO = document.title;
   var SEM_SINAL = 15;
+  var SEM_TELA = 20;
   var LETRAS = 'ABCDEFGH';
   var ROTULOS = {
     'saiu-da-tela-cheia': 'saiu da tela cheia', 'perdeu-o-foco': 'perdeu o foco', 'aba-oculta': 'aba oculta',
-    'recarregou-a-pagina': 'recarregou a página', 'liberado': 'liberado'
+    'recarregou-a-pagina': 'recarregou a página', 'parou-de-compartilhar': 'parou de compartilhar a tela',
+    'liberado': 'liberado'
   };
 
   function $(s) { return raiz.querySelector(s); }
@@ -112,12 +114,14 @@
       fazendo: lista.filter(function (p) { return p.situacao === 'ativo' && p.comecou && aberta; }).length,
       bloqueados: bloqueados.length,
       entregues: lista.filter(function (p) { return p.situacao === 'entregue'; }).length,
-      'sem-sinal': semSinal.length
+      'sem-sinal': semSinal.length,
+      'sem-tela': ativos.filter(function (p) { return p.sem_sinal <= SEM_SINAL && !compartilha(p); }).length
     };
     Object.keys(ind).forEach(function (k) {
       var td = raiz.querySelector('[data-ind="' + k + '"]');
+      if (!td) return;
       td.textContent = ind[k];
-      if (k === 'bloqueados' || k === 'sem-sinal') td.dataset.alerta = ind[k] > 0 ? 'sim' : 'nao';
+      if (k === 'bloqueados' || k === 'sem-sinal' || k === 'sem-tela') td.dataset.alerta = ind[k] > 0 ? 'sim' : 'nao';
     });
 
     // Alarme: bloqueio que ainda não foi avisado.
@@ -154,7 +158,8 @@
       var situacao = p.situacao === 'ativo' ? (aberta ? (p.comecou ? 'fazendo' : 'ainda não abriu') : 'na sala') : p.situacao;
       tr.insertCell().appendChild(el('span', 'pa-selo', situacao));
       var telaTexto = p.situacao === 'entregue' ? '' :
-        (p.sem_sinal > SEM_SINAL ? 'sem sinal há ' + p.sem_sinal + ' s' : (p.tela_cheia ? 'tela cheia' : 'fora da tela cheia') + (p.em_foco ? '' : ', sem foco'));
+        (p.sem_sinal > SEM_SINAL ? 'sem sinal há ' + p.sem_sinal + ' s' : (p.tela_cheia ? 'tela cheia' : 'fora da tela cheia') + (p.em_foco ? '' : ', sem foco') +
+         (compartilha(p) ? '' : ', sem tela compartilhada'));
       tr.insertCell().textContent = telaTexto;
       var r = tr.insertCell(); r.className = 'pa-num'; r.textContent = p.respondidas + ' de ' + s.questoes;
       var b = tr.insertCell(); b.className = 'pa-num'; b.textContent = p.bloqueios;
@@ -174,6 +179,8 @@
       $('.pa-chave').hidden = true;
       $('.pa-painel').hidden = false;
       desenharSala();
+      desenharTelas();
+      if (!telasDesde && !Object.keys(telas).length) consultarTelas();
     }, function (e) {
       if (/chave/.test(e.message)) {
         chave = '';
@@ -235,6 +242,7 @@
         a.hidden = a.dataset.aba !== b.dataset.aba;
       });
       if (b.dataset.aba === 'respostas' && !correcao) carregar();
+      if (b.dataset.aba === 'telas') consultarTelas();
     });
   });
 
@@ -406,8 +414,173 @@
     a.remove();
   });
 
+  // -------------------------------------------------------------- telas
+  //
+  // A cada 4 segundos o painel pergunta quem está compartilhando. As imagens só
+  // vêm com a aba "Telas" aberta ou com um aluno em observação, e só as que
+  // mudaram desde a última consulta. Clicar em um aluno abre a observação: a
+  // imagem dele passa a chegar maior, a cada 3 segundos, e o painel tenta o
+  // vídeo ao vivo por WebRTC, direto do navegador do aluno.
+
+  var telas = {};        // id -> { enviada_em, sem_tela, imagem }
+  var telasDesde = null;
+  var vivo = null;       // { id, pedido, pc, respondeu, inicio }
+  var NUNCA = '9999-12-31T00:00:00Z';
+  // Página em cache de antes da ADR-022 não tem a aba nem o módulo: o painel segue sem as telas.
+  var temTelas = Boolean($('.pa-telas') && $('.pa-vivo') && window.IntelIProvaTela);
+
+  function compartilha(p) {
+    if (!temTelas) return true;
+    var t = telas[p.id];
+    return Boolean(t) && t.sem_tela <= SEM_TELA;
+  }
+
+  function abaTelasAberta() { return !raiz.querySelector('.pa-aba[data-aba="telas"]').hidden; }
+
+  function consultarTelas() {
+    if (!chave || !painel || !temTelas) return Promise.resolve();
+    var comImagem = abaTelasAberta() || vivo;
+    return dados.telas(chave, sessao, comImagem ? telasDesde : NUNCA).then(function (lista) {
+      var novas = {};
+      lista.forEach(function (t) {
+        var antes = telas[t.id] || {};
+        novas[t.id] = { enviada_em: t.enviada_em, sem_tela: t.sem_tela, imagem: t.imagem || antes.imagem || null };
+        if (t.imagem && (!telasDesde || t.enviada_em > telasDesde)) telasDesde = t.enviada_em;
+      });
+      telas = novas;
+      desenharTelas();
+    }, function () { /* a próxima consulta tenta de novo */ });
+  }
+
+  function desenharTelas() {
+    if (!painel || !temTelas) return;
+    var lista = painel.participantes.filter(function (p) { return p.situacao !== 'entregue'; });
+    var com = lista.filter(compartilha).length;
+    $('.pa-telas-resumo').textContent = painel.sessao.estado === 'encerrada'
+      ? 'Prova encerrada: as imagens das telas foram apagadas do banco.'
+      : com + ' de ' + lista.length + ' compartilhando a tela. Clique em um aluno para observar a tela dele.';
+    var ul = $('.pa-telas');
+    var existentes = {};
+    Array.prototype.forEach.call(ul.children, function (li) { existentes[li.dataset.id] = li; });
+    lista.forEach(function (p) {
+      var li = existentes[p.id];
+      if (!li) {
+        li = el('li');
+        li.dataset.id = p.id;
+        var b = el('button', 'pa-tela');
+        b.type = 'button';
+        b.appendChild(el('img'));
+        b.appendChild(el('strong', 'pa-tela-nome'));
+        b.appendChild(el('span', 'pa-tela-estado'));
+        b.addEventListener('click', function () { abrirVivo(li.dataset.id); });
+        li.appendChild(b);
+        ul.appendChild(li);
+      }
+      delete existentes[p.id];
+      var t = telas[p.id];
+      var ok = compartilha(p);
+      li.dataset.tela = ok ? 'sim' : 'nao';
+      li.dataset.situacao = p.situacao;
+      var img = li.querySelector('img');
+      img.alt = 'Tela de ' + p.nome;
+      if (t && t.imagem && img.dataset.em !== t.enviada_em) { img.src = t.imagem; img.dataset.em = t.enviada_em; }
+      img.hidden = !(t && t.imagem);
+      li.querySelector('.pa-tela-nome').textContent = p.nome;
+      li.querySelector('.pa-tela-estado').textContent = (p.situacao === 'bloqueado' ? 'bloqueado · ' : '') +
+        (ok ? (t.enviada_em ? 'imagem das ' + hora(t.enviada_em) : 'aguardando a primeira imagem') : 'sem tela compartilhada');
+      li.querySelector('button').disabled = !ok;
+    });
+    Object.keys(existentes).forEach(function (id) { existentes[id].remove(); });
+    if (vivo) {
+      var atual = telas[vivo.id];
+      if (atual && atual.imagem) $('.pa-vivo-foto').src = atual.imagem;
+    }
+  }
+
+  function estadoVivo(texto) { $('.pa-vivo-estado').textContent = texto; }
+
+  function fecharVivo() {
+    if (vivo && vivo.pc) { try { vivo.pc.close(); } catch (e) { /* já fechada */ } }
+    vivo = null;
+    var video = $('.pa-vivo-video');
+    video.srcObject = null;
+    video.hidden = true;
+    $('.pa-vivo-foto').hidden = false;
+    $('.pa-vivo').hidden = true;
+  }
+
+  function abrirVivo(id) {
+    fecharVivo();
+    var p = painel.participantes.filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    var meu = vivo = { id: id, pedido: null, pc: null, respondeu: false, inicio: Date.now() };
+    $('.pa-vivo-nome').textContent = p.nome;
+    $('.pa-vivo-foto').src = (telas[id] && telas[id].imagem) || '';
+    $('.pa-vivo').hidden = false;
+    estadoVivo('Imagem a cada 3 segundos. Pedindo o vídeo ao vivo.');
+    dados.telaPedir(chave, id).then(function (n) {
+      if (vivo !== meu) return;
+      meu.pedido = n;
+      sondarVivo(meu);
+    }, function (e) { if (vivo === meu) estadoVivo(e.message); });
+  }
+
+  // Enquanto a observação está aberta, esta consulta mantém as imagens maiores
+  // do aluno e traz a oferta de vídeo quando ela chega.
+  function sondarVivo(meu) {
+    if (vivo !== meu) return;
+    dados.telaAdminSinal(chave, meu.id, meu.pedido, null).then(function (r) {
+      if (vivo !== meu) return;
+      if (!meu.respondeu && r.oferta && r.pedido === meu.pedido) responderVivo(meu, r.oferta);
+      else if (!meu.respondeu && Date.now() - meu.inicio > 30000) {
+        estadoVivo('Imagem a cada 3 segundos. O navegador do aluno não ofereceu o vídeo ao vivo.');
+      }
+      setTimeout(function () { sondarVivo(meu); }, meu.respondeu ? 5000 : 1000);
+    }, function () { setTimeout(function () { sondarVivo(meu); }, 3000); });
+  }
+
+  function responderVivo(meu, oferta) {
+    meu.respondeu = true;
+    if (!window.RTCPeerConnection) { estadoVivo('Imagem a cada 3 segundos. Este navegador não recebe vídeo ao vivo.'); return; }
+    var pc = meu.pc = new RTCPeerConnection({ iceServers: window.IntelIProvaTela.servidores(dados.tipo === 'memoria') });
+    var video = $('.pa-vivo-video');
+    pc.addEventListener('track', function (e) {
+      if (vivo !== meu) return;
+      video.srcObject = e.streams[0] || new MediaStream([e.track]);
+      video.play().catch(function () {});
+    });
+    pc.addEventListener('connectionstatechange', function () {
+      if (vivo !== meu) return;
+      raiz.dataset.vivo = pc.connectionState;
+      if (pc.connectionState === 'connected') {
+        video.hidden = false;
+        $('.pa-vivo-foto').hidden = true;
+        estadoVivo('Vídeo ao vivo.');
+      } else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+        video.hidden = true;
+        $('.pa-vivo-foto').hidden = false;
+        estadoVivo('Imagem a cada 3 segundos. A rede não permitiu a conexão direta para o vídeo ao vivo.');
+      }
+    });
+    pc.setRemoteDescription({ type: 'offer', sdp: oferta })
+      .then(function () { return pc.createAnswer(); })
+      .then(function (resposta) { return pc.setLocalDescription(resposta); })
+      .then(function () { return window.IntelIProvaTela.esperarGelo(pc); })
+      .then(function () {
+        if (vivo !== meu) return;
+        estadoVivo('Imagem a cada 3 segundos. Conectando o vídeo ao vivo.');
+        return dados.telaAdminSinal(chave, meu.id, meu.pedido, pc.localDescription.sdp);
+      })
+      .catch(function () { if (vivo === meu) estadoVivo('Imagem a cada 3 segundos. O vídeo ao vivo não conectou.'); });
+  }
+
+  if (temTelas) $('.pa-vivo-fechar').addEventListener('click', fecharVivo);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && vivo) fecharVivo(); });
+
   // ------------------------------------------------------------ partida
 
   if (chave) consultar();
   setInterval(function () { if (chave) consultar(); }, 2000);
+  setInterval(function () { consultarTelas(); }, 4000);
+  setInterval(function () { if (vivo) consultarTelas(); }, 1500);
 })();

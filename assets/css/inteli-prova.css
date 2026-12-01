@@ -285,3 +285,28 @@ body.prova {
 .pv-ver { display: flex; }
 .pv-ver-veredito { font-weight: 700; padding: 12px 14px; border-left: 8px solid var(--seg-secundaria); background: var(--seg-superficie); }
 .pv-ver-veredito[data-confere="nao"] { border-left-color: var(--seg-destaque); }
+
+/* ------------------------------------------------- tela compartilhada (ADR-022) */
+
+.pv-captura { position: fixed; left: 0; bottom: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+.pv-captura-estado { font-weight: 600; }
+.pv-captura-estado[data-alerta="sim"] { border-left: 5px solid var(--seg-destaque); padding-left: 12px; }
+
+.pa-telas-resumo { font-weight: 600; margin: 12px 0; }
+.pa-telas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.pa-tela {
+  display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 6px; text-align: left;
+  font: inherit; color: inherit; background: var(--seg-superficie); border: 2px solid var(--seg-borda); cursor: pointer;
+}
+.pa-tela:disabled { cursor: default; }
+.pa-tela img { width: 100%; aspect-ratio: 16 / 10; object-fit: contain; background: var(--seg-texto); display: block; }
+.pa-tela-nome { font-weight: 700; }
+.pa-tela-estado { font-size: 14px; }
+.pa-telas li[data-tela="nao"] .pa-tela,
+.pa-telas li[data-situacao="bloqueado"] .pa-tela { border-color: var(--seg-destaque); background: var(--seg-destaque); color: var(--inteli-branco); }
+
+.pa-vivo { position: fixed; inset: 0; z-index: 30; background: var(--seg-texto); display: flex; padding: 16px; }
+.pa-vivo-caixa { flex: 1; min-height: 0; background: var(--seg-base); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.pa-vivo-nome { font-size: 22px; }
+.pa-vivo-estado { margin-right: auto; }
+.pa-vivo-video, .pa-vivo-foto { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: var(--seg-texto); }

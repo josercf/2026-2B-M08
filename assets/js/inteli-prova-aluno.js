@@ -3,6 +3,11 @@
 // Estados de <main data-estado>:
 //   sem-sessao, sem-suporte, entrar, esperar, portao, prova, bloqueado, entregue
 //
+// Tela compartilhada (ADR-022): ao entrar, o aluno autoriza a captura da tela
+// inteira, e o professor vê miniaturas e o vídeo ao vivo. Quem não consegue
+// compartilhar faz a prova assim mesmo e aparece no painel como "sem tela".
+// Parar o compartilhamento com a prova aberta bloqueia, como as outras saídas.
+//
 // Vigilância, ligada só no estado "prova": sair da tela cheia, a janela perder
 // o foco ou a aba ficar oculta bloqueia a tela na hora e registra a ocorrência
 // no banco. O bloqueio só sai quando o professor libera, e a volta exige um
@@ -27,7 +32,8 @@
     'saiu-da-tela-cheia': 'A janela saiu da tela cheia.',
     'perdeu-o-foco': 'A página perdeu o foco: outra janela ou outro programa recebeu o clique ou o teclado.',
     'aba-oculta': 'A aba da prova ficou oculta.',
-    'recarregou-a-pagina': 'A página foi recarregada com a prova em andamento.'
+    'recarregou-a-pagina': 'A página foi recarregada com a prova em andamento.',
+    'parou-de-compartilhar': 'O compartilhamento da tela foi interrompido.'
   };
 
   function $(seletor) { return raiz.querySelector(seletor); }
@@ -133,6 +139,48 @@
     };
   }
 
+  // ------------------------------------------------- tela compartilhada
+
+  // Página em cache de antes da ADR-022 não carrega o módulo da captura: a
+  // prova segue sem ela.
+  var semCaptura = {
+    criar: function () {
+      return { suporte: function () { return false; }, ativa: function () { return false; },
+               iniciar: function () { return Promise.reject(new Error('')); }, parar: function () {}, interromper: function () {} };
+    }
+  };
+  var captura = (window.IntelIProvaTela || semCaptura).criar({
+    dados: dados,
+    id: function () { return eu ? eu.id : null; },
+    simulada: simulada,
+    recusada: dados.tipo === 'memoria' && params.get('prova-captura') === 'recusada',
+    aoParar: function () { mostrarCaptura(''); infracao('parou-de-compartilhar'); }
+  });
+
+  var erroCaptura = '';
+  function mostrarCaptura(erro) {
+    if (erro !== undefined) erroCaptura = erro;
+    var ativa = captura.ativa();
+    Array.prototype.forEach.call(raiz.querySelectorAll('.pv-captura-estado'), function (p) {
+      p.textContent = ativa ? 'Sua tela inteira está compartilhada com o professor.'
+        : (captura.suporte() ? 'Sua tela não está compartilhada com o professor. ' : 'Este navegador não compartilha a tela. ') + erroCaptura;
+      p.dataset.alerta = ativa ? 'nao' : 'sim';
+    });
+    Array.prototype.forEach.call(raiz.querySelectorAll('.pv-compartilhar'), function (b) {
+      b.hidden = ativa || !captura.suporte();
+    });
+    raiz.dataset.captura = ativa ? 'sim' : 'nao';
+  }
+
+  function compartilhar() {
+    return captura.iniciar().then(function () { mostrarCaptura(''); }, function (falha) { mostrarCaptura(falha.message); });
+  }
+
+  Array.prototype.forEach.call(raiz.querySelectorAll('.pv-compartilhar'), function (b) {
+    b.addEventListener('click', compartilhar);
+  });
+  if (simulada) window.IntelIProvaTeste.pararDeCompartilhar = function () { captura.interromper(); };
+
   // Copiar, colar, recortar, menu de contexto e impressão ficam desligados.
   ['copy', 'cut', 'paste', 'contextmenu', 'dragstart', 'drop'].forEach(function (evento) {
     document.addEventListener(evento, function (e) { e.preventDefault(); });
@@ -175,6 +223,7 @@
     $('.pv-quem').hidden = false;
 
     if (e.situacao === 'entregue' || e.sessao === 'encerrada') { bloqueio = null; mostrarEntregue(e); return; }
+    mostrarCaptura();
     if (e.sessao === 'espera') {
       $('.pv-espera-tela').textContent = tela.cheia()
         ? 'Você está em tela cheia. A prova abre nesta janela assim que o professor iniciar.'
@@ -229,6 +278,7 @@
   });
 
   function mostrarEntregue(e) {
+    captura.parar();
     if (e.situacao === 'entregue') buscarComprovante();
     if (estadoAtual() === 'entregue') return;
     $('.pv-entregue-texto').textContent = e.situacao === 'entregue'
@@ -420,6 +470,7 @@
     gravarJson(CHAVE_LOCAL, local);
     fecharConfirmacao();
     mostrar('entregue');
+    captura.parar();
     $('.pv-entregue-texto').textContent = porTempo ? 'O tempo acabou. Gravando as respostas.' : 'Gravando as respostas.';
     var tentar = function () {
       Promise.resolve(descarregar()).then(function () {
@@ -475,14 +526,19 @@
     var erro = $('.pv-entrar .pv-erro');
     if (nome.split(/\s+/).length < 2) { erro.textContent = 'Informe nome e sobrenome.'; return; }
     erro.textContent = '';
-    // A tela cheia é pedida dentro do gesto do clique, antes da resposta do banco.
-    var cheia = Promise.resolve().then(function () { return tela.entrar(); }).catch(function () {});
-    dados.entrar(sessao, nome).then(function (id) {
-      eu = { id: id, nome: nome };
-      gravarJson(CHAVE_EU, eu);
-      novaCarga = false;
-      return cheia.then(bater);
-    }, function (falha) { erro.textContent = 'Não foi possível entrar: ' + falha.message; });
+    // O pedido de compartilhamento sai dentro do gesto do clique. O seletor do
+    // navegador tira a página da tela cheia, então a tela cheia vem depois: se o
+    // navegador a recusar por falta de gesto, a tela de espera mostra o botão.
+    var pronta = captura.suporte() ? compartilhar() : Promise.resolve();
+    pronta.then(function () {
+      var cheia = Promise.resolve().then(function () { return tela.entrar(); }).catch(function () {});
+      return dados.entrar(sessao, nome).then(function (id) {
+        eu = { id: id, nome: nome };
+        gravarJson(CHAVE_EU, eu);
+        novaCarga = false;
+        return cheia.then(bater);
+      }, function (falha) { erro.textContent = 'Não foi possível entrar: ' + falha.message; });
+    });
   });
 
   // ------------------------------------------------------------ relógio

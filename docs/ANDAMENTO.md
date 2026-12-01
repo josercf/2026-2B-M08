@@ -160,7 +160,7 @@ Pendências deste redesenho:
 
 ## Ponderada 2 como prova em tela cheia (01/12/2026)
 
-Decisões na ADR-020 e na ADR-021. A Ponderada 2 deixou de ser autoestudo individualizado pelo RA e passou a ser
+Decisões na ADR-020, na ADR-021 e na ADR-022. A Ponderada 2 deixou de ser autoestudo individualizado pelo RA e passou a ser
 uma prova em sala, de 16 objetivas e 2 discursivas, sobre as Aulas 01 a 04.
 
 | Peça | Onde | Teste |
@@ -173,6 +173,7 @@ uma prova em sala, de 16 objetivas e 2 discursivas, sobre as Aulas 01 a 04.
 | Endereço curto | `p2/index.html` | `check_links.py` |
 | Comprovante em PDF com SHA-256 e selo do servidor (ADR-021) | `assets/js/inteli-prova-pdf.js`, segunda parte de `exemplos/prova-supabase/prova.sql` | `test_prova.py` |
 | Verificação pública do comprovante | `prova/verificar.html`, `assets/js/inteli-prova-verificar.js` | `test_prova.py` |
+| Tela do aluno compartilhada: miniaturas no painel e vídeo ao vivo por WebRTC (ADR-022) | `assets/js/inteli-prova-tela.js`, aba "Telas" de `prova/admin.html`, terceira parte de `exemplos/prova-supabase/prova.sql` | `test_prova_tela.py` |
 
 Questões, gabarito, rubricas e roteiro da aplicação ficam fora do git, na pasta de avaliação do
 professor, e as questões e o gabarito também no banco.

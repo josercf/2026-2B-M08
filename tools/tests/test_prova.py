@@ -345,13 +345,14 @@ def _sql():
 def test_sql_so_cria_objetos_prova_e_nao_remove_nada():
     sql = _sql()
     tabelas = re.findall(r"create table if not exists (\w+)", sql)
-    assert len(tabelas) == 9 and all(t.startswith("prova_") for t in tabelas)
+    assert len(tabelas) == 10 and all(t.startswith("prova_") for t in tabelas)
     for nome in re.findall(r"create or replace function (\w+)", sql):
         assert nome.startswith("prova_"), nome
     for proibido in ("drop table", "truncate", "drop function"):
         assert proibido not in sql
-    # A única remoção de linha é a do selo, quando o professor reabre a prova do aluno.
-    assert re.findall(r"delete from (\w+)", sql) == ["prova_comprovantes"]
+    # As remoções de linha: o selo, quando o professor reabre a prova do aluno, e as
+    # imagens de tela, quando a sessão encerra.
+    assert re.findall(r"delete from (\w+)", sql) == ["prova_comprovantes", "prova_telas"]
 
 
 def test_sql_nenhuma_tabela_e_legivel_pela_chave_publica():
@@ -366,8 +367,8 @@ def test_sql_nenhuma_tabela_e_legivel_pela_chave_publica():
 def test_sql_toda_funcao_do_professor_confere_a_chave():
     sql = _sql()
     corpos = re.findall(r"create or replace function (prova_admin_\w+)\(.*?\$\$(.*?)\$\$", sql, flags=re.S)
-    # Sete funções, e três delas (encerrar, liberar e respostas) têm segunda versão, com o selo.
-    assert len(corpos) == 10 and len({nome for nome, _ in corpos}) == 7
+    # Dez funções, e três delas (encerrar, liberar e respostas) têm segunda versão, com o selo.
+    assert len(corpos) == 13 and len({nome for nome, _ in corpos}) == 10
     for nome, corpo in corpos:
         assert "if not quiz_chave_ok(p_chave) then raise exception" in corpo, nome
 

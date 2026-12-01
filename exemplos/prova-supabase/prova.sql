@@ -527,3 +527,125 @@ revoke execute on function prova_assinar(text, text, timestamptz, text) from ano
 revoke execute on function prova_selar(uuid) from anon, authenticated, public;
 grant execute on function prova_comprovante(uuid) to anon, authenticated;
 grant execute on function prova_verificar(text) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Tela compartilhada (01/12/2026, ADR-022).
+--
+-- O navegador do aluno captura a tela inteira, com a autorização dele, e envia
+-- uma miniatura a cada 10 segundos. O banco guarda só a última imagem de cada
+-- participante, e apaga todas quando o painel consulta uma sessão encerrada.
+--
+-- A mesma linha carrega a sinalização do vídeo ao vivo (WebRTC): o professor
+-- soma um ao pedido, o aluno grava a oferta, o professor grava a resposta. O
+-- vídeo vai direto de um navegador ao outro e não passa pelo banco. Enquanto o
+-- professor olha um aluno, detalhe_ate fica no futuro e o navegador desse
+-- aluno envia imagens maiores, a cada 3 segundos.
+
+create table if not exists prova_telas (
+  participante uuid primary key references prova_participantes (id) on delete cascade,
+  imagem text,
+  enviada_em timestamptz,
+  vista_em timestamptz not null default now(),
+  pedido int not null default 0,
+  oferta text,
+  resposta text,
+  detalhe_ate timestamptz
+);
+
+alter table prova_telas enable row level security;
+
+-- Aluno: enviar a imagem atual da tela. Só enquanto a sessão não encerrou e
+-- ele não entregou.
+create or replace function prova_tela_enviar(p_participante uuid, p_imagem text)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+declare p prova_participantes; s prova_sessoes;
+begin
+  select * into p from prova_participantes where id = p_participante;
+  if p.id is null then raise exception 'participante não encontrado'; end if;
+  select * into s from prova_sessoes where sessao = p.sessao;
+  if s.estado = 'encerrada' or p.estado = 'entregue' then raise exception 'captura fechada'; end if;
+  if p_imagem is null or p_imagem not like 'data:image/jpeg;base64,%' or char_length(p_imagem) > 500000 then
+    raise exception 'imagem inválida';
+  end if;
+  insert into prova_telas (participante, imagem, enviada_em, vista_em)
+  values (p.id, p_imagem, now(), now())
+  on conflict (participante) do update set imagem = excluded.imagem, enviada_em = now(), vista_em = now();
+end $$;
+
+-- Aluno: sinal de que a captura segue ligada, e troca da sinalização do vídeo
+-- ao vivo. Devolve o número do pedido do professor, a resposta dele quando já
+-- existe e se o professor está olhando esta tela agora.
+create or replace function prova_tela_sinal(p_participante uuid, p_pedido int, p_oferta text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare p prova_participantes; s prova_sessoes; t prova_telas;
+begin
+  select * into p from prova_participantes where id = p_participante;
+  if p.id is null then raise exception 'participante não encontrado'; end if;
+  select * into s from prova_sessoes where sessao = p.sessao;
+  if s.estado = 'encerrada' or p.estado = 'entregue' then raise exception 'captura fechada'; end if;
+  insert into prova_telas (participante) values (p.id)
+  on conflict (participante) do update set vista_em = now();
+  if p_oferta is not null and char_length(p_oferta) <= 30000 then
+    update prova_telas set oferta = p_oferta, resposta = null
+     where participante = p.id and pedido = p_pedido;
+  end if;
+  select * into t from prova_telas where participante = p.id;
+  return jsonb_build_object('pedido', t.pedido, 'resposta', t.resposta,
+                            'detalhe', coalesce(t.detalhe_ate > now(), false));
+end $$;
+
+-- Professor: a última imagem de cada participante. A imagem só vem quando é
+-- mais nova que p_desde. Sessão encerrada: as imagens são apagadas.
+create or replace function prova_admin_telas(p_chave text, p_sessao text, p_desde timestamptz)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare s prova_sessoes;
+begin
+  if not quiz_chave_ok(p_chave) then raise exception 'chave do professor inválida'; end if;
+  select * into s from prova_sessoes where sessao = p_sessao;
+  if s.sessao is null then raise exception 'sessão não encontrada'; end if;
+  if s.estado = 'encerrada' then
+    delete from prova_telas where participante in (select id from prova_participantes where sessao = p_sessao);
+    return '[]'::jsonb;
+  end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id', t.participante,
+      'enviada_em', t.enviada_em,
+      'sem_tela', round(extract(epoch from now() - t.vista_em)),
+      'imagem', case when t.enviada_em is not null and (p_desde is null or t.enviada_em > p_desde) then t.imagem end))
+    from prova_telas t join prova_participantes p on p.id = t.participante
+    where p.sessao = p_sessao), '[]'::jsonb);
+end $$;
+
+-- Professor: pedir o vídeo ao vivo de um participante. Devolve o número do pedido.
+create or replace function prova_admin_tela_pedir(p_chave text, p_participante uuid)
+returns int language plpgsql security definer set search_path = public, extensions as $$
+declare n int;
+begin
+  if not quiz_chave_ok(p_chave) then raise exception 'chave do professor inválida'; end if;
+  update prova_telas set pedido = pedido + 1, oferta = null, resposta = null,
+                         detalhe_ate = now() + interval '15 seconds'
+   where participante = p_participante returning pedido into n;
+  if n is null then raise exception 'este aluno não está compartilhando a tela'; end if;
+  return n;
+end $$;
+
+-- Professor: ler a oferta do aluno e gravar a resposta. Cada chamada mantém as
+-- imagens maiores desse aluno por mais 15 segundos.
+create or replace function prova_admin_tela_sinal(p_chave text, p_participante uuid, p_pedido int, p_resposta text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare t prova_telas;
+begin
+  if not quiz_chave_ok(p_chave) then raise exception 'chave do professor inválida'; end if;
+  update prova_telas set detalhe_ate = now() + interval '15 seconds',
+         resposta = case when p_resposta is not null and pedido = p_pedido and char_length(p_resposta) <= 30000
+                         then p_resposta else resposta end
+   where participante = p_participante returning * into t;
+  return jsonb_build_object('pedido', t.pedido, 'oferta', t.oferta);
+end $$;
+
+grant execute on function prova_tela_enviar(uuid, text) to anon, authenticated;
+grant execute on function prova_tela_sinal(uuid, int, text) to anon, authenticated;
+grant execute on function prova_admin_telas(text, text, timestamptz) to anon, authenticated;
+grant execute on function prova_admin_tela_pedir(text, uuid) to anon, authenticated;
+grant execute on function prova_admin_tela_sinal(text, uuid, int, text) to anon, authenticated;

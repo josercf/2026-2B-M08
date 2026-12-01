@@ -18,6 +18,11 @@
 //     painel(chave, sessao)                    -> Promise<{sessao, participantes}>
 //     respostas(chave, sessao)                 -> Promise<{questoes, participantes}>
 //     nota(chave, id, ordem, pontos, comentario) -> Promise
+//     telaEnviar(id, imagem)                   -> Promise (tela compartilhada, ADR-022)
+//     telaSinal(id, pedido, oferta)            -> Promise<{pedido, resposta, detalhe}>
+//     telas(chave, sessao, desde)              -> Promise<[{id, enviada_em, sem_tela, imagem}]>
+//     telaPedir(chave, id)                     -> Promise<número do pedido>
+//     telaAdminSinal(chave, id, pedido, resposta) -> Promise<{pedido, oferta}>
 //
 // A versão Supabase usa as funções de exemplos/prova-supabase/prova.sql e não
 // lê nem escreve em tabela nenhuma. As questões e o gabarito da aplicação real
@@ -79,6 +84,17 @@
         return rpc('prova_admin_nota', {
           p_chave: chave, p_participante: id, p_ordem: ordem, p_pontos: pontos, p_comentario: comentario || null
         });
+      },
+      telaEnviar: function (id, imagem) { return rpc('prova_tela_enviar', { p_participante: id, p_imagem: imagem }); },
+      telaSinal: function (id, pedido, oferta) {
+        return rpc('prova_tela_sinal', { p_participante: id, p_pedido: pedido, p_oferta: oferta });
+      },
+      telas: function (chave, sessao, desde) {
+        return rpc('prova_admin_telas', { p_chave: chave, p_sessao: sessao, p_desde: desde || null });
+      },
+      telaPedir: function (chave, id) { return rpc('prova_admin_tela_pedir', { p_chave: chave, p_participante: id }); },
+      telaAdminSinal: function (chave, id, pedido, resposta) {
+        return rpc('prova_admin_tela_sinal', { p_chave: chave, p_participante: id, p_pedido: pedido, p_resposta: resposta });
       }
     };
   }
@@ -152,6 +168,11 @@
       return Object.keys(p.respostas).map(function (k) {
         return { ordem: Number(k), opcao: p.respostas[k].opcao, texto: p.respostas[k].texto };
       });
+    }
+    function telaDe(e, pid) {
+      e.telas = e.telas || {};
+      if (!e.telas[pid]) e.telas[pid] = { imagem: null, enviada_em: null, vista_em: agora(), pedido: 0, oferta: null, resposta: null, detalhe_ate: null };
+      return e.telas[pid];
     }
     function exigir(chave) { if (!chave || chave === 'errada') throw new Error('chave do professor inválida'); }
     function operar(f) {
@@ -349,6 +370,50 @@
         if (!(pontos >= 0 && pontos <= q.pontos)) throw new Error('nota fora de 0 a ' + q.pontos);
         e.notas = e.notas.filter(function (n) { return !(n.participante === pid && n.ordem === ordem); });
         e.notas.push({ participante: pid, ordem: ordem, pontos: pontos, comentario: comentario || null });
+      }); },
+      telaEnviar: function (pid, imagem) { return operar(function (e) {
+        var p = participante(e, pid);
+        if (sessaoDe(e, p.sessao).estado === 'encerrada' || p.estado === 'entregue') throw new Error('captura fechada');
+        if (!/^data:image\/jpeg;base64,/.test(imagem || '') || imagem.length > 500000) throw new Error('imagem inválida');
+        var t = telaDe(e, pid);
+        t.imagem = imagem; t.enviada_em = agora(); t.vista_em = agora();
+      }); },
+      telaSinal: function (pid, pedido, oferta) { return operar(function (e) {
+        var p = participante(e, pid);
+        if (sessaoDe(e, p.sessao).estado === 'encerrada' || p.estado === 'entregue') throw new Error('captura fechada');
+        var t = telaDe(e, pid);
+        t.vista_em = agora();
+        if (oferta && t.pedido === pedido) { t.oferta = oferta; t.resposta = null; }
+        return { pedido: t.pedido, resposta: t.resposta, detalhe: Boolean(t.detalhe_ate && Date.parse(t.detalhe_ate) > Date.now()) };
+      }); },
+      telas: function (chave, sessao, desde) { return operar(function (e) {
+        exigir(chave);
+        var s = sessaoDe(e, sessao);
+        e.telas = e.telas || {};
+        var daSessao = e.participantes.filter(function (p) { return p.sessao === sessao && e.telas[p.id]; });
+        if (s.estado === 'encerrada') { daSessao.forEach(function (p) { delete e.telas[p.id]; }); return []; }
+        return daSessao.map(function (p) {
+          var t = e.telas[p.id];
+          var nova = t.enviada_em && (!desde || Date.parse(t.enviada_em) > Date.parse(desde));
+          return { id: p.id, enviada_em: t.enviada_em, sem_tela: Math.round((Date.now() - Date.parse(t.vista_em)) / 1000),
+                   imagem: nova ? t.imagem : null };
+        });
+      }); },
+      telaPedir: function (chave, pid) { return operar(function (e) {
+        exigir(chave);
+        var t = (e.telas || {})[pid];
+        if (!t) throw new Error('este aluno não está compartilhando a tela');
+        t.pedido += 1; t.oferta = null; t.resposta = null;
+        t.detalhe_ate = new Date(Date.now() + 15000).toISOString();
+        return t.pedido;
+      }); },
+      telaAdminSinal: function (chave, pid, pedido, resposta) { return operar(function (e) {
+        exigir(chave);
+        var t = (e.telas || {})[pid];
+        if (!t) return { pedido: null, oferta: null };
+        t.detalhe_ate = new Date(Date.now() + 15000).toISOString();
+        if (resposta && t.pedido === pedido) t.resposta = resposta;
+        return { pedido: t.pedido, oferta: t.oferta };
       }); }
     };
   }

@@ -9,6 +9,7 @@
        O aluno informa o nome, espera o professor iniciar e responde em tela
        cheia. Sair da tela cheia, trocar de aba ou tirar o foco da página
        bloqueia a prova até o professor liberar (exemplos/prova-supabase/prova.sql).
+       Ao entrar, o aluno compartilha a tela inteira com o professor (ADR-022).
        As questões vêm do banco só depois do início e nunca ficam neste repositório.
          ?prova-demo=1  sala em memória, com três questões de ensaio -->
   <link rel="stylesheet" href="../assets/css/inteli-brand.css">
@@ -44,13 +45,14 @@
       <form class="pv-form">
         <label class="pv-rotulo" for="pv-nome">Nome completo</label>
         <input id="pv-nome" type="text" maxlength="80" autocomplete="off" required placeholder="Como está na lista de chamada">
-        <button type="submit" class="pv-botao pv-principal">Entrar em tela cheia</button>
+        <button type="submit" class="pv-botao pv-principal">Compartilhar a tela e entrar</button>
         <p class="pv-erro" aria-live="polite"></p>
       </form>
       <table class="pv-regras">
         <caption>Regras da prova</caption>
         <tbody>
           <tr><th scope="row">Tela cheia</th><td>A prova inteira acontece em tela cheia, nesta janela.</td></tr>
+          <tr><th scope="row">Tela compartilhada</th><td>Ao entrar, o navegador pede para compartilhar a tela: escolha "Tela inteira". O professor vê uma imagem da sua tela a cada 10 segundos e pode abrir o vídeo ao vivo. As imagens são apagadas quando a prova encerra. Parar de compartilhar bloqueia a prova.</td></tr>
           <tr><th scope="row">Bloqueio</th><td>Sair da tela cheia (tecla Esc), trocar de aba ou de programa, ou clicar fora da página bloqueia a prova. O professor é avisado e só ele libera o retorno.</td></tr>
           <tr><th scope="row">Tempo</th><td>O relógio é o do servidor e continua correndo durante o bloqueio.</td></tr>
           <tr><th scope="row">Respostas</th><td>Cada resposta é gravada na hora. Dá para voltar e trocar até entregar.</td></tr>
@@ -63,12 +65,16 @@
       <div class="pv-espera-marca" aria-hidden="true"><span></span><span></span><span></span></div>
       <h1>Aguardando o professor iniciar</h1>
       <p class="pv-espera-tela"></p>
+      <p class="pv-captura-estado" aria-live="polite"></p>
+      <button type="button" class="pv-botao pv-compartilhar" hidden>Compartilhar a tela inteira</button>
       <button type="button" class="pv-botao pv-principal pv-entrar-cheia">Entrar em tela cheia</button>
     </section>
 
     <section class="pv-tela pv-portao">
       <h1 class="pv-portao-titulo">A prova começou</h1>
       <p class="pv-portao-texto">As questões aparecem quando esta janela estiver em tela cheia.</p>
+      <p class="pv-captura-estado" aria-live="polite"></p>
+      <button type="button" class="pv-botao pv-compartilhar" hidden>Compartilhar a tela inteira</button>
       <button type="button" class="pv-botao pv-principal pv-entrar-cheia">Entrar em tela cheia e continuar</button>
       <p class="pv-erro" aria-live="polite"></p>
     </section>
@@ -143,6 +149,7 @@
   <script src="../assets/js/inteli-prova-dados.js"></script>
   <script src="../assets/js/inteli-prova-conteudo.js"></script>
   <script src="../assets/js/inteli-prova-pdf.js"></script>
+  <script src="../assets/js/inteli-prova-tela.js"></script>
   <script src="../assets/js/inteli-prova-aluno.js"></script>
 </body>
 </html>

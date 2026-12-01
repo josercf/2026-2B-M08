@@ -10,6 +10,7 @@
        vivo: iniciar, somar tempo, encerrar, liberar aluno bloqueado, ler as
        respostas e dar a nota das discursivas. Esta tela não vai ao projetor:
        ela mostra nome de aluno e, na aba de respostas, o gabarito.
+       A aba "Telas" mostra a tela compartilhada de cada aluno (ADR-022).
          ?quiz-chave=<chave>  guarda a chave neste navegador
          ?prova-demo=1        sala em memória, para ensaio e testes -->
   <link rel="stylesheet" href="../assets/css/inteli-brand.css">
@@ -50,10 +51,10 @@
         <p class="pa-aviso" aria-live="polite"></p>
 
         <table class="pa-indicadores">
-          <thead><tr><th>Na sala</th><th>Em tela cheia</th><th>Fazendo</th><th>Bloqueados</th><th>Entregues</th><th>Sem sinal</th></tr></thead>
+          <thead><tr><th>Na sala</th><th>Em tela cheia</th><th>Fazendo</th><th>Bloqueados</th><th>Entregues</th><th>Sem sinal</th><th>Sem tela</th></tr></thead>
           <tbody><tr>
             <td data-ind="sala">0</td><td data-ind="cheia">0</td><td data-ind="fazendo">0</td>
-            <td data-ind="bloqueados">0</td><td data-ind="entregues">0</td><td data-ind="sem-sinal">0</td>
+            <td data-ind="bloqueados">0</td><td data-ind="entregues">0</td><td data-ind="sem-sinal">0</td><td data-ind="sem-tela">0</td>
           </tr></tbody>
         </table>
 
@@ -64,7 +65,13 @@
 
         <div class="pa-abas" role="tablist">
           <button type="button" class="pv-botao" role="tab" data-aba="sala" aria-selected="true">Sala</button>
+          <button type="button" class="pv-botao" role="tab" data-aba="telas" aria-selected="false">Telas</button>
           <button type="button" class="pv-botao" role="tab" data-aba="respostas" aria-selected="false">Respostas e notas</button>
+        </div>
+
+        <div class="pa-aba" data-aba="telas" hidden>
+          <p class="pa-telas-resumo"></p>
+          <ul class="pa-telas"></ul>
         </div>
 
         <div class="pa-aba" data-aba="sala">
@@ -97,11 +104,23 @@
         </div>
       </section>
     </div>
+    <div class="pa-vivo" hidden role="dialog" aria-modal="true" aria-labelledby="pa-vivo-nome">
+      <div class="pa-vivo-caixa">
+        <div class="pa-comando">
+          <h2 id="pa-vivo-nome" class="pa-vivo-nome"></h2>
+          <p class="pa-vivo-estado" aria-live="polite"></p>
+          <button type="button" class="pv-botao pa-vivo-fechar">Fechar</button>
+        </div>
+        <video class="pa-vivo-video" autoplay muted playsinline hidden></video>
+        <img class="pa-vivo-foto" alt="Imagem mais recente da tela do aluno">
+      </div>
+    </div>
   </main>
 
   <script src="../assets/js/inteli-quiz-config.js"></script>
   <script src="../assets/js/inteli-prova-dados.js"></script>
   <script src="../assets/js/inteli-prova-conteudo.js"></script>
+  <script src="../assets/js/inteli-prova-tela.js"></script>
   <script src="../assets/js/inteli-prova-admin.js"></script>
 </body>
 </html>
