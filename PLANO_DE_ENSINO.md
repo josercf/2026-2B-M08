@@ -103,7 +103,7 @@ Especificação e documentação (nota de grupo) e 20% nos ADRs (nota individual
 | A4 | 3 e 4 | Otimizador de Carteira com Fronteira Eficiente | 3 | a Adalove lista o mesmo título, com peso 3, nas Sprints 3 e 4: confirmar com a coordenação se são duas entregas |
 | A5 | 5 | Simulador Interativo integrado à interface e Interpretação por LLM | 2 | review em 18/12/2026; o REVISAO de 13/10 chama de "Simulador Interativo em React com API Python e Interpretação por LLM" |
 | Ponderada 1 | 3 | Atividade Ponderada 1: Diagnóstico de uma carteira herdada | 3 | autoestudo da semana 5 |
-| Ponderada 2 | 4 | Atividade Ponderada 2: A carteira ótima sobrevive fora da amostra? | 3 | autoestudo da semana 8 |
+| Ponderada 2 | 4 | Atividade Ponderada 2: A carteira ótima sobrevive fora da amostra? | 3 | autoestudo da semana 8; aplicada em sala em 01/12/2026 como prova em tela cheia sobre as Aulas 01 a 04 (ADR-020) |
 
 Prazos combinados pelo professor em 13/10/2026: autoestudo feito em sala até o fim da instrução;
 autoestudo para casa e artefato até sexta, 23h59. A nota de participação é concedida pelo

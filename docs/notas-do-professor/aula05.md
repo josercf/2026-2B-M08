@@ -224,7 +224,9 @@ Quiz de três perguntas (slide 24):
 Amarração: A4 vale 3 pontos (PLANO_DE_ENSINO.md, seção 5), entrega até sexta, 04/12/2026, 23h59,
 review no mesmo dia. A observação do A4 pede que a instabilidade dos pesos seja comunicada ao
 parceiro: o ADR da janela e do estimador é onde isso entra. Ponderada 2 vale 3 pontos, individual,
-cesta e perfil pelo último dígito do RA; enunciado e barema na Adalove.
+aplicada em sala em 01/12/2026 como prova em tela cheia: 16 objetivas e 2 discursivas em 90 minutos
+(ADR-020). O roteiro da aplicação, as questões, o gabarito e as rubricas ficam fora deste
+repositório, na pasta de avaliação do professor.
 
 ## Se o tempo apertar
 

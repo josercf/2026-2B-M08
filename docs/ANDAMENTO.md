@@ -158,6 +158,29 @@ Pendências deste redesenho:
   ativos dos grupos dependem do professor.
 - Commit e push dependem de autorização do professor, porque publicam no Pages.
 
+## Ponderada 2 como prova em tela cheia (01/12/2026)
+
+Decisão na ADR-020. A Ponderada 2 deixou de ser autoestudo individualizado pelo RA e passou a ser
+uma prova em sala, de 16 objetivas e 2 discursivas, sobre as Aulas 01 a 04.
+
+| Peça | Onde | Teste |
+|---|---|---|
+| Banco da prova | `exemplos/prova-supabase/prova.sql` | `test_prova.py` |
+| Camada de dados, com modo de ensaio em memória | `assets/js/inteli-prova-dados.js` | `test_prova.py` |
+| Tela do aluno | `prova/index.html`, `assets/js/inteli-prova-aluno.js`, `assets/js/inteli-prova-conteudo.js` | `test_prova.py` |
+| Painel do professor | `prova/admin.html`, `assets/js/inteli-prova-admin.js` | `test_prova.py` |
+| Estilo | `assets/css/inteli-prova.css` | `check_brand.py` |
+| Endereço curto | `p2/index.html` | `check_links.py` |
+
+Questões, gabarito, rubricas e roteiro da aplicação ficam fora do git, na pasta de avaliação do
+professor, e as questões e o gabarito também no banco.
+
+Pendências:
+
+- O deck e o roteiro da Aula 05 continuam com os sete blocos de 13/10/2026. Falta decidir o que
+  sai do encontro com a prova ocupando 90 minutos.
+- O teste automático simula a tela cheia e o foco. A conferência em navegador real é manual.
+
 ## Em andamento
 
 Nada em andamento. Fechado em 13/10/2026:

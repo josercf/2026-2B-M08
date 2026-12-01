@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Prova - Módulo 08 AdmTech</title>
+  <!-- Tela do aluno da prova em tela cheia (ADR-020). Abre com ?s=<sessão>.
+       O aluno informa o nome, espera o professor iniciar e responde em tela
+       cheia. Sair da tela cheia, trocar de aba ou tirar o foco da página
+       bloqueia a prova até o professor liberar (exemplos/prova-supabase/prova.sql).
+       As questões vêm do banco só depois do início e nunca ficam neste repositório.
+         ?prova-demo=1  sala em memória, com três questões de ensaio -->
+  <link rel="stylesheet" href="../assets/css/inteli-brand.css">
+  <link rel="stylesheet" href="../assets/css/inteli-prova.css">
+</head>
+<body class="prova">
+  <main class="pv" data-estado="carregando">
+    <header class="pv-topo">
+      <img src="../assets/img/inteli-logo-negativa.svg" alt="Inteli" class="pv-logo">
+      <p class="pv-titulo">Prova</p>
+      <p class="pv-quem" hidden></p>
+      <p class="pv-salvo" aria-live="polite"></p>
+      <p class="pv-relogio" hidden>
+        <svg class="icone" aria-hidden="true"><use href="../assets/icons/icones.svg#schedule"></use></svg>
+        <span class="pv-relogio-valor">--:--</span>
+      </p>
+    </header>
+
+    <section class="pv-tela pv-carregando"><p>Carregando.</p></section>
+
+    <section class="pv-tela pv-sem-sessao">
+      <h1>Endereço sem sessão</h1>
+      <p>Abra a prova pelo endereço que o professor projetou.</p>
+    </section>
+
+    <section class="pv-tela pv-sem-suporte">
+      <h1>Este navegador não entra em tela cheia</h1>
+      <p>A prova exige tela cheia. Abra este endereço no Chrome, Edge ou Firefox de um notebook.</p>
+    </section>
+
+    <section class="pv-tela pv-entrar">
+      <h1>Entrar na prova</h1>
+      <form class="pv-form">
+        <label class="pv-rotulo" for="pv-nome">Nome completo</label>
+        <input id="pv-nome" type="text" maxlength="80" autocomplete="off" required placeholder="Como está na lista de chamada">
+        <button type="submit" class="pv-botao pv-principal">Entrar em tela cheia</button>
+        <p class="pv-erro" aria-live="polite"></p>
+      </form>
+      <table class="pv-regras">
+        <caption>Regras da prova</caption>
+        <tbody>
+          <tr><th scope="row">Tela cheia</th><td>A prova inteira acontece em tela cheia, nesta janela.</td></tr>
+          <tr><th scope="row">Bloqueio</th><td>Sair da tela cheia (tecla Esc), trocar de aba ou de programa, ou clicar fora da página bloqueia a prova. O professor é avisado e só ele libera o retorno.</td></tr>
+          <tr><th scope="row">Tempo</th><td>O relógio é o do servidor e continua correndo durante o bloqueio.</td></tr>
+          <tr><th scope="row">Respostas</th><td>Cada resposta é gravada na hora. Dá para voltar e trocar até entregar.</td></tr>
+          <tr><th scope="row">Material</th><td>Individual e sem consulta. Feche os outros programas e silencie as notificações antes de começar.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="pv-tela pv-esperar">
+      <div class="pv-espera-marca" aria-hidden="true"><span></span><span></span><span></span></div>
+      <h1>Aguardando o professor iniciar</h1>
+      <p class="pv-espera-tela"></p>
+      <button type="button" class="pv-botao pv-principal pv-entrar-cheia">Entrar em tela cheia</button>
+    </section>
+
+    <section class="pv-tela pv-portao">
+      <h1 class="pv-portao-titulo">A prova começou</h1>
+      <p class="pv-portao-texto">As questões aparecem quando esta janela estiver em tela cheia.</p>
+      <button type="button" class="pv-botao pv-principal pv-entrar-cheia">Entrar em tela cheia e continuar</button>
+      <p class="pv-erro" aria-live="polite"></p>
+    </section>
+
+    <section class="pv-tela pv-bloqueado">
+      <svg class="icone pv-icone-grande" aria-hidden="true"><use href="../assets/icons/icones.svg#warning"></use></svg>
+      <h1>Prova bloqueada</h1>
+      <p class="pv-bloqueado-motivo"></p>
+      <p>O professor foi avisado. Levante a mão e aguarde a liberação. O tempo continua correndo.</p>
+    </section>
+
+    <section class="pv-tela pv-entregue">
+      <svg class="icone pv-icone-grande" aria-hidden="true"><use href="../assets/icons/icones.svg#check"></use></svg>
+      <h1>Prova entregue</h1>
+      <p class="pv-entregue-texto">Suas respostas estão gravadas. Pode fechar esta janela.</p>
+    </section>
+
+    <section class="pv-tela pv-prova">
+      <article class="pv-questao">
+        <p class="pv-questao-rotulo"></p>
+        <h1 class="pv-questao-titulo"></h1>
+        <div class="pv-questao-corpo"></div>
+        <p class="pv-questao-enunciado"></p>
+        <div class="pv-alternativas" role="radiogroup"></div>
+        <div class="pv-discursiva" hidden>
+          <textarea class="pv-texto" rows="12" maxlength="6000" spellcheck="false" aria-label="Sua resposta"></textarea>
+          <p class="pv-contagem"></p>
+        </div>
+      </article>
+      <aside class="pv-lado">
+        <p class="pv-rotulo">Questões</p>
+        <ol class="pv-mapa"></ol>
+        <table class="pv-legenda">
+          <tbody>
+            <tr><td><span class="pv-amostra" data-tipo="respondida"></span></td><td>respondida</td></tr>
+            <tr><td><span class="pv-amostra" data-tipo="marcada"></span></td><td>marcada para revisão</td></tr>
+          </tbody>
+        </table>
+        <button type="button" class="pv-botao pv-marcar">Marcar para revisão</button>
+        <div class="pv-passos">
+          <button type="button" class="pv-botao pv-anterior">Anterior</button>
+          <button type="button" class="pv-botao pv-proxima">Próxima</button>
+        </div>
+        <button type="button" class="pv-botao pv-principal pv-entregar">Entregar a prova</button>
+      </aside>
+    </section>
+
+    <div class="pv-confirma" hidden role="dialog" aria-modal="true" aria-labelledby="pv-confirma-titulo">
+      <div class="pv-confirma-caixa">
+        <h2 id="pv-confirma-titulo">Entregar a prova?</h2>
+        <p class="pv-confirma-texto"></p>
+        <div class="pv-passos">
+          <button type="button" class="pv-botao pv-confirma-nao">Voltar à prova</button>
+          <button type="button" class="pv-botao pv-principal pv-confirma-sim">Entregar</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../assets/js/inteli-quiz-config.js"></script>
+  <script src="../assets/js/inteli-prova-dados.js"></script>
+  <script src="../assets/js/inteli-prova-conteudo.js"></script>
+  <script src="../assets/js/inteli-prova-aluno.js"></script>
+</body>
+</html>

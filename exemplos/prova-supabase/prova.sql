@@ -1,0 +1,341 @@
+-- Prova em tela cheia (M08): avaliação individual no formato de certificação.
+-- Roda no mesmo projeto Supabase do quiz ao vivo (exemplos/quiz-supabase/quiz.sql),
+-- do qual usa só a função quiz_chave_ok, a chave do professor. É idempotente e só
+-- cria objetos com prefixo prova_.
+--
+-- Modelo:
+--   prova_sessoes        uma aplicação da prova: duração, estado e horário de término
+--   prova_questoes       enunciado e alternativas, sem o gabarito
+--   prova_gabarito       alternativa certa, pontos e rubrica de cada questão
+--   prova_participantes  quem entrou, com a situação (ativo, bloqueado, entregue)
+--   prova_respostas      uma resposta por participante por questão
+--   prova_ocorrencias    saída da tela cheia, perda de foco, aba oculta, liberação
+--   prova_notas          pontos que o professor dá às discursivas
+--
+-- Segurança: RLS em tudo e NENHUMA política. A chave anon não lê nem escreve em
+-- tabela nenhuma: o aluno fala com o banco pelas funções prova_*, com o id que
+-- recebeu ao entrar, e o professor pelas funções prova_admin_*, com a chave. As
+-- questões só saem do banco com a sessão aberta, e o gabarito só sai com a chave.
+-- Questões e gabarito são carregados direto no banco e nunca entram no repositório.
+
+create table if not exists prova_sessoes (
+  sessao text primary key,
+  titulo text not null,
+  duracao_min int not null check (duracao_min between 1 and 300),
+  estado text not null default 'espera' check (estado in ('espera', 'aberta', 'encerrada')),
+  iniciada_em timestamptz,
+  termina_em timestamptz,
+  encerrada_em timestamptz
+);
+
+create table if not exists prova_questoes (
+  sessao text not null references prova_sessoes (sessao) on delete cascade,
+  ordem int not null,
+  tipo text not null check (tipo in ('objetiva', 'discursiva')),
+  conteudo jsonb not null,
+  primary key (sessao, ordem)
+);
+
+create table if not exists prova_gabarito (
+  sessao text not null,
+  ordem int not null,
+  correta int,
+  pontos numeric not null,
+  rubrica text,
+  primary key (sessao, ordem),
+  foreign key (sessao, ordem) references prova_questoes (sessao, ordem) on delete cascade
+);
+
+create table if not exists prova_participantes (
+  id uuid primary key default gen_random_uuid(),
+  sessao text not null references prova_sessoes (sessao) on delete cascade,
+  nome text not null check (char_length(nome) between 3 and 80),
+  estado text not null default 'ativo' check (estado in ('ativo', 'bloqueado', 'entregue')),
+  bloqueios int not null default 0,
+  tela_cheia boolean not null default false,
+  em_foco boolean not null default false,
+  entrou_em timestamptz not null default now(),
+  visto_em timestamptz not null default now(),
+  comecou_em timestamptz,
+  entregue_em timestamptz
+);
+create index if not exists prova_participantes_sessao on prova_participantes (sessao);
+
+create table if not exists prova_respostas (
+  participante uuid not null references prova_participantes (id) on delete cascade,
+  ordem int not null,
+  opcao int,
+  texto text check (char_length(texto) <= 6000),
+  atualizado_em timestamptz not null default now(),
+  primary key (participante, ordem)
+);
+
+create table if not exists prova_ocorrencias (
+  id bigint generated always as identity primary key,
+  participante uuid not null references prova_participantes (id) on delete cascade,
+  tipo text not null check (char_length(tipo) between 1 and 40),
+  em timestamptz not null default now()
+);
+create index if not exists prova_ocorrencias_participante on prova_ocorrencias (participante);
+
+create table if not exists prova_notas (
+  participante uuid not null references prova_participantes (id) on delete cascade,
+  ordem int not null,
+  pontos numeric not null check (pontos >= 0),
+  comentario text,
+  primary key (participante, ordem)
+);
+
+alter table prova_sessoes enable row level security;
+alter table prova_questoes enable row level security;
+alter table prova_gabarito enable row level security;
+alter table prova_participantes enable row level security;
+alter table prova_respostas enable row level security;
+alter table prova_ocorrencias enable row level security;
+alter table prova_notas enable row level security;
+
+-- Tolerância, em segundos, para a última gravação depois do horário de término.
+create or replace function prova_folga() returns interval language sql immutable as $$
+  select interval '20 seconds';
+$$;
+
+-- Aluno: entrar na sessão com o nome completo. Devolve o id, que é o segredo do
+-- participante. Sessão encerrada não aceita entrada.
+create or replace function prova_entrar(p_sessao text, p_nome text)
+returns uuid language plpgsql security definer set search_path = public, extensions as $$
+declare s prova_sessoes; novo uuid;
+begin
+  select * into s from prova_sessoes where sessao = p_sessao;
+  if s.sessao is null then raise exception 'sessão não encontrada'; end if;
+  if s.estado = 'encerrada' then raise exception 'prova encerrada'; end if;
+  if char_length(trim(coalesce(p_nome, ''))) < 3 then raise exception 'informe o nome completo'; end if;
+  insert into prova_participantes (sessao, nome)
+  values (p_sessao, left(trim(p_nome), 80))
+  returning id into novo;
+  return novo;
+end $$;
+
+-- Aluno: batimento. Registra a presença, a tela cheia e o foco, e devolve o
+-- estado da sessão, o relógio do servidor e a situação do participante.
+create or replace function prova_estado(p_participante uuid, p_tela_cheia boolean, p_em_foco boolean)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare p prova_participantes; s prova_sessoes;
+begin
+  update prova_participantes
+     set visto_em = now(), tela_cheia = coalesce(p_tela_cheia, false), em_foco = coalesce(p_em_foco, false)
+   where id = p_participante
+  returning * into p;
+  if p.id is null then raise exception 'participante não encontrado'; end if;
+  select * into s from prova_sessoes where sessao = p.sessao;
+  return jsonb_build_object(
+    'sessao', s.estado, 'titulo', s.titulo, 'duracao_min', s.duracao_min,
+    'agora', now(), 'termina_em', s.termina_em,
+    'situacao', p.estado, 'nome', p.nome, 'bloqueios', p.bloqueios,
+    'comecou', p.comecou_em is not null,
+    'questoes', (select count(*) from prova_questoes q where q.sessao = p.sessao),
+    'respondidas', (select count(*) from prova_respostas r where r.participante = p.id
+                     and (r.opcao is not null or char_length(trim(coalesce(r.texto, ''))) > 0)));
+end $$;
+
+-- Aluno: as questões, sem gabarito, e as respostas já gravadas. Só com a sessão
+-- aberta e o participante ativo. A primeira chamada marca o início da prova dele.
+create or replace function prova_questoes_do_aluno(p_participante uuid)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare p prova_participantes; s prova_sessoes;
+begin
+  select * into p from prova_participantes where id = p_participante;
+  if p.id is null then raise exception 'participante não encontrado'; end if;
+  select * into s from prova_sessoes where sessao = p.sessao;
+  if s.estado <> 'aberta' then raise exception 'prova fechada'; end if;
+  if p.estado <> 'ativo' then raise exception 'participante %', p.estado; end if;
+  update prova_participantes set comecou_em = coalesce(comecou_em, now()) where id = p.id;
+  return jsonb_build_object(
+    'questoes', (select coalesce(jsonb_agg(jsonb_build_object(
+                    'ordem', q.ordem, 'tipo', q.tipo, 'conteudo', q.conteudo,
+                    'pontos', g.pontos) order by q.ordem), '[]'::jsonb)
+                   from prova_questoes q
+                   left join prova_gabarito g on g.sessao = q.sessao and g.ordem = q.ordem
+                  where q.sessao = p.sessao),
+    'respostas', (select coalesce(jsonb_agg(jsonb_build_object(
+                    'ordem', r.ordem, 'opcao', r.opcao, 'texto', r.texto)), '[]'::jsonb)
+                    from prova_respostas r where r.participante = p.id));
+end $$;
+
+-- Aluno: gravar a resposta de uma questão. Recusa fora do horário, com a sessão
+-- fechada ou com o participante bloqueado ou já entregue.
+create or replace function prova_responder(p_participante uuid, p_ordem int, p_opcao int, p_texto text)
+returns timestamptz language plpgsql security definer set search_path = public, extensions as $$
+declare p prova_participantes; s prova_sessoes; q prova_questoes; v_quando timestamptz := now();
+begin
+  select * into p from prova_participantes where id = p_participante;
+  if p.id is null then raise exception 'participante não encontrado'; end if;
+  select * into s from prova_sessoes where sessao = p.sessao;
+  if s.estado <> 'aberta' or v_quando > s.termina_em + prova_folga() then raise exception 'prova fechada'; end if;
+  if p.estado <> 'ativo' then raise exception 'participante %', p.estado; end if;
+  select * into q from prova_questoes where sessao = p.sessao and ordem = p_ordem;
+  if q.ordem is null then raise exception 'questão inexistente'; end if;
+  if q.tipo = 'objetiva' then
+    if p_opcao is not null and (p_opcao < 0 or p_opcao >= jsonb_array_length(q.conteudo -> 'alternativas')) then
+      raise exception 'alternativa inválida';
+    end if;
+    insert into prova_respostas (participante, ordem, opcao, atualizado_em)
+    values (p.id, p_ordem, p_opcao, v_quando)
+    on conflict (participante, ordem) do update set opcao = excluded.opcao, atualizado_em = v_quando;
+  else
+    insert into prova_respostas (participante, ordem, texto, atualizado_em)
+    values (p.id, p_ordem, left(coalesce(p_texto, ''), 6000), v_quando)
+    on conflict (participante, ordem) do update set texto = excluded.texto, atualizado_em = v_quando;
+  end if;
+  return v_quando;
+end $$;
+
+-- Aluno: registrar uma ocorrência. Com a sessão aberta e a prova dele já
+-- começada, o participante ativo passa a bloqueado e só o professor libera.
+create or replace function prova_ocorrencia(p_participante uuid, p_tipo text)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare p prova_participantes; s prova_sessoes;
+begin
+  select * into p from prova_participantes where id = p_participante;
+  if p.id is null then raise exception 'participante não encontrado'; end if;
+  select * into s from prova_sessoes where sessao = p.sessao;
+  if s.estado <> 'aberta' or p.estado = 'entregue' or p.comecou_em is null then return p.estado; end if;
+  insert into prova_ocorrencias (participante, tipo) values (p.id, left(p_tipo, 40));
+  if p.estado = 'ativo' then
+    update prova_participantes set estado = 'bloqueado', bloqueios = bloqueios + 1 where id = p.id;
+  end if;
+  return 'bloqueado';
+end $$;
+
+-- Aluno: entregar a prova. Depois disso nenhuma resposta é aceita.
+create or replace function prova_entregar(p_participante uuid)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  update prova_participantes set estado = 'entregue', entregue_em = coalesce(entregue_em, now())
+   where id = p_participante and comecou_em is not null;
+end $$;
+
+-- Professor: iniciar a prova. O horário de término sai do relógio do servidor.
+create or replace function prova_admin_iniciar(p_chave text, p_sessao text)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not quiz_chave_ok(p_chave) then raise exception 'chave do professor inválida'; end if;
+  update prova_sessoes
+     set estado = 'aberta', iniciada_em = now(), termina_em = now() + make_interval(mins => duracao_min),
+         encerrada_em = null
+   where sessao = p_sessao and estado = 'espera';
+  if not found then raise exception 'a sessão não está em espera'; end if;
+end $$;
+
+-- Professor: somar minutos ao horário de término (negativo reduz).
+create or replace function prova_admin_tempo(p_chave text, p_sessao text, p_minutos int)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not quiz_chave_ok(p_chave) then raise exception 'chave do professor inválida'; end if;
+  update prova_sessoes set termina_em = termina_em + make_interval(mins => p_minutos)
+   where sessao = p_sessao and estado = 'aberta';
+end $$;
+
+-- Professor: encerrar a prova. Quem começou e não entregou fica como entregue.
+create or replace function prova_admin_encerrar(p_chave text, p_sessao text)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not quiz_chave_ok(p_chave) then raise exception 'chave do professor inválida'; end if;
+  update prova_sessoes set estado = 'encerrada', encerrada_em = now()
+   where sessao = p_sessao and estado = 'aberta';
+  update prova_participantes set estado = 'entregue', entregue_em = coalesce(entregue_em, now())
+   where sessao = p_sessao and comecou_em is not null and estado <> 'entregue';
+end $$;
+
+-- Professor: liberar um participante bloqueado, ou reabrir a prova de quem
+-- entregou por engano, enquanto a sessão está aberta.
+create or replace function prova_admin_liberar(p_chave text, p_participante uuid)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not quiz_chave_ok(p_chave) then raise exception 'chave do professor inválida'; end if;
+  update prova_participantes set estado = 'ativo', entregue_em = null where id = p_participante;
+  if found then
+    insert into prova_ocorrencias (participante, tipo) values (p_participante, 'liberado');
+  end if;
+end $$;
+
+-- Professor: painel da sala, uma linha por participante.
+create or replace function prova_admin_painel(p_chave text, p_sessao text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare s prova_sessoes;
+begin
+  if not quiz_chave_ok(p_chave) then raise exception 'chave do professor inválida'; end if;
+  select * into s from prova_sessoes where sessao = p_sessao;
+  if s.sessao is null then raise exception 'sessão não encontrada'; end if;
+  return jsonb_build_object(
+    'sessao', jsonb_build_object('estado', s.estado, 'titulo', s.titulo, 'duracao_min', s.duracao_min,
+                                 'iniciada_em', s.iniciada_em, 'termina_em', s.termina_em, 'agora', now(),
+                                 'questoes', (select count(*) from prova_questoes q where q.sessao = s.sessao)),
+    'participantes', (select coalesce(jsonb_agg(jsonb_build_object(
+        'id', p.id, 'nome', p.nome, 'situacao', p.estado, 'bloqueios', p.bloqueios,
+        'tela_cheia', p.tela_cheia, 'em_foco', p.em_foco,
+        'sem_sinal', extract(epoch from (now() - p.visto_em))::int,
+        'comecou', p.comecou_em is not null, 'entregue_em', p.entregue_em,
+        'respondidas', (select count(*) from prova_respostas r where r.participante = p.id
+                         and (r.opcao is not null or char_length(trim(coalesce(r.texto, ''))) > 0)),
+        'ocorrencias', (select coalesce(jsonb_agg(jsonb_build_object('tipo', o.tipo, 'em', o.em) order by o.em), '[]'::jsonb)
+                          from prova_ocorrencias o where o.participante = p.id)
+      ) order by p.nome), '[]'::jsonb)
+      from prova_participantes p where p.sessao = s.sessao));
+end $$;
+
+-- Professor: respostas de todos, com o gabarito, a rubrica e as notas dadas.
+create or replace function prova_admin_respostas(p_chave text, p_sessao text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not quiz_chave_ok(p_chave) then raise exception 'chave do professor inválida'; end if;
+  return jsonb_build_object(
+    'questoes', (select coalesce(jsonb_agg(jsonb_build_object(
+        'ordem', q.ordem, 'tipo', q.tipo, 'conteudo', q.conteudo,
+        'correta', g.correta, 'pontos', g.pontos, 'rubrica', g.rubrica) order by q.ordem), '[]'::jsonb)
+      from prova_questoes q
+      left join prova_gabarito g on g.sessao = q.sessao and g.ordem = q.ordem
+      where q.sessao = p_sessao),
+    'participantes', (select coalesce(jsonb_agg(jsonb_build_object(
+        'id', p.id, 'nome', p.nome, 'situacao', p.estado, 'bloqueios', p.bloqueios,
+        'comecou', p.comecou_em is not null,
+        'respostas', (select coalesce(jsonb_agg(jsonb_build_object(
+                        'ordem', r.ordem, 'opcao', r.opcao, 'texto', r.texto)), '[]'::jsonb)
+                        from prova_respostas r where r.participante = p.id),
+        'notas', (select coalesce(jsonb_agg(jsonb_build_object(
+                    'ordem', n.ordem, 'pontos', n.pontos, 'comentario', n.comentario)), '[]'::jsonb)
+                    from prova_notas n where n.participante = p.id)
+      ) order by p.nome), '[]'::jsonb)
+      from prova_participantes p where p.sessao = p_sessao));
+end $$;
+
+-- Professor: dar a nota de uma discursiva, limitada aos pontos da questão.
+create or replace function prova_admin_nota(p_chave text, p_participante uuid, p_ordem int,
+                                            p_pontos numeric, p_comentario text)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+declare v_max numeric;
+begin
+  if not quiz_chave_ok(p_chave) then raise exception 'chave do professor inválida'; end if;
+  select g.pontos into v_max
+    from prova_participantes p join prova_gabarito g on g.sessao = p.sessao and g.ordem = p_ordem
+   where p.id = p_participante;
+  if v_max is null then raise exception 'questão inexistente'; end if;
+  if p_pontos < 0 or p_pontos > v_max then raise exception 'nota fora de 0 a %', v_max; end if;
+  insert into prova_notas (participante, ordem, pontos, comentario)
+  values (p_participante, p_ordem, p_pontos, p_comentario)
+  on conflict (participante, ordem) do update set pontos = excluded.pontos, comentario = excluded.comentario;
+end $$;
+
+revoke execute on function prova_folga() from anon, authenticated, public;
+grant execute on function prova_entrar(text, text) to anon, authenticated;
+grant execute on function prova_estado(uuid, boolean, boolean) to anon, authenticated;
+grant execute on function prova_questoes_do_aluno(uuid) to anon, authenticated;
+grant execute on function prova_responder(uuid, int, int, text) to anon, authenticated;
+grant execute on function prova_ocorrencia(uuid, text) to anon, authenticated;
+grant execute on function prova_entregar(uuid) to anon, authenticated;
+grant execute on function prova_admin_iniciar(text, text) to anon, authenticated;
+grant execute on function prova_admin_tempo(text, text, int) to anon, authenticated;
+grant execute on function prova_admin_encerrar(text, text) to anon, authenticated;
+grant execute on function prova_admin_liberar(text, uuid) to anon, authenticated;
+grant execute on function prova_admin_painel(text, text) to anon, authenticated;
+grant execute on function prova_admin_respostas(text, text) to anon, authenticated;
+grant execute on function prova_admin_nota(text, uuid, int, numeric, text) to anon, authenticated;

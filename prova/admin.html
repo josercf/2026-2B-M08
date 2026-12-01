@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Prova: painel do professor - Módulo 08 AdmTech</title>
+  <!-- Painel do professor da prova em tela cheia (ADR-020). Abre com
+       ?s=<sessão>. Tudo aqui exige a chave do professor, a mesma do quiz ao
+       vivo: iniciar, somar tempo, encerrar, liberar aluno bloqueado, ler as
+       respostas e dar a nota das discursivas. Esta tela não vai ao projetor:
+       ela mostra nome de aluno e, na aba de respostas, o gabarito.
+         ?quiz-chave=<chave>  guarda a chave neste navegador
+         ?prova-demo=1        sala em memória, para ensaio e testes -->
+  <link rel="stylesheet" href="../assets/css/inteli-brand.css">
+  <link rel="stylesheet" href="../assets/css/inteli-prova.css">
+</head>
+<body class="prova">
+  <main class="pa" data-estado="chave">
+    <header class="pv-topo">
+      <img src="../assets/img/inteli-logo-negativa.svg" alt="Inteli" class="pv-logo">
+      <p class="pv-titulo">Painel do professor</p>
+      <p class="pv-quem pa-sessao"></p>
+      <p class="pv-relogio" hidden>
+        <svg class="icone" aria-hidden="true"><use href="../assets/icons/icones.svg#schedule"></use></svg>
+        <span class="pv-relogio-valor">--:--</span>
+      </p>
+    </header>
+
+    <div class="pa-corpo">
+      <form class="pv-form pa-chave">
+        <label class="pv-rotulo" for="pa-chave">Chave do professor</label>
+        <input id="pa-chave" type="password" autocomplete="off" required>
+        <button type="submit" class="pv-botao pv-principal">Abrir o painel</button>
+        <p class="pv-erro" aria-live="polite"></p>
+      </form>
+
+      <section class="pa-painel" hidden>
+        <div class="pa-comando">
+          <p class="pa-estado"></p>
+          <button type="button" class="pv-botao pv-principal pa-iniciar">
+            <svg class="icone" aria-hidden="true"><use href="../assets/icons/icones.svg#play_arrow"></use></svg>Iniciar a prova
+          </button>
+          <button type="button" class="pv-botao pa-mais" data-min="5">Somar 5 min</button>
+          <button type="button" class="pv-botao pa-mais" data-min="-5">Tirar 5 min</button>
+          <button type="button" class="pv-botao pa-encerrar">
+            <svg class="icone" aria-hidden="true"><use href="../assets/icons/icones.svg#stop"></use></svg>Encerrar a prova
+          </button>
+        </div>
+        <p class="pa-aviso" aria-live="polite"></p>
+
+        <table class="pa-indicadores">
+          <thead><tr><th>Na sala</th><th>Em tela cheia</th><th>Fazendo</th><th>Bloqueados</th><th>Entregues</th><th>Sem sinal</th></tr></thead>
+          <tbody><tr>
+            <td data-ind="sala">0</td><td data-ind="cheia">0</td><td data-ind="fazendo">0</td>
+            <td data-ind="bloqueados">0</td><td data-ind="entregues">0</td><td data-ind="sem-sinal">0</td>
+          </tr></tbody>
+        </table>
+
+        <div class="pa-alarme" hidden role="alert">
+          <h2>Bloqueados aguardando liberação</h2>
+          <ul class="pa-alarme-lista"></ul>
+        </div>
+
+        <div class="pa-abas" role="tablist">
+          <button type="button" class="pv-botao" role="tab" data-aba="sala" aria-selected="true">Sala</button>
+          <button type="button" class="pv-botao" role="tab" data-aba="respostas" aria-selected="false">Respostas e notas</button>
+        </div>
+
+        <div class="pa-aba" data-aba="sala">
+          <table class="pa-tabela pa-sala">
+            <thead><tr>
+              <th>Aluno</th><th>Situação</th><th>Tela</th><th class="pa-num">Respondidas</th>
+              <th class="pa-num">Bloqueios</th><th>Ocorrências</th><th>Ação</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="pa-aba" data-aba="respostas" hidden>
+          <div class="pa-comando">
+            <button type="button" class="pv-botao pa-carregar">
+              <svg class="icone" aria-hidden="true"><use href="../assets/icons/icones.svg#sync"></use></svg>Atualizar respostas
+            </button>
+            <button type="button" class="pv-botao pa-csv">Baixar notas em CSV</button>
+            <p class="pa-media"></p>
+          </div>
+          <table class="pa-tabela pa-notas">
+            <thead><tr></tr></thead>
+            <tbody></tbody>
+          </table>
+          <table class="pa-tabela pa-itens">
+            <thead><tr><th>Questão</th><th>Tipo</th><th class="pa-num">Responderam</th><th class="pa-num">Acerto</th><th>Alternativas marcadas (a certa entre colchetes)</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="pa-correcoes"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="../assets/js/inteli-quiz-config.js"></script>
+  <script src="../assets/js/inteli-prova-dados.js"></script>
+  <script src="../assets/js/inteli-prova-conteudo.js"></script>
+  <script src="../assets/js/inteli-prova-admin.js"></script>
+</body>
+</html>
