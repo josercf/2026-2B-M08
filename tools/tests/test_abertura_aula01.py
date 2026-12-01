@@ -73,7 +73,9 @@ def test_agenda_mostra_bloco_e_tema_sem_minutos_nem_nota_de_horario(n):
     deck = os.path.join(RAIZ, "aulas", "aula%02d.html" % n)
     agenda = next(s for s in _secoes(deck) if 'id="agenda"' in s)
     assert "<tr><th>Bloco</th><th>Tema</th></tr>" in agenda
-    assert re.findall(r"<tr><td>([^<]+)</td><td>", agenda) == ["Daily", "1", "2", "3", "4", "5", "6", "7"]
+    # A Aula 05, em 01/12/2026, ganhou a orientação da chave da OpenRouter e a Ponderada 2 antes dos blocos.
+    antes = ["Daily", "IA", "P2"] if n == 5 else ["Daily"]
+    assert re.findall(r"<tr><td>([^<]+)</td><td>", agenda) == antes + ["1", "2", "3", "4", "5", "6", "7"]
     for removido in ("Minutos", "Intervalo (min)", "Interação que fecha", "Horários de relógio"):
         assert removido not in agenda, removido
 
