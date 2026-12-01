@@ -62,7 +62,16 @@
     (lista || []).forEach(function (b) { alvo.appendChild(bloco(b)); });
   }
 
-  // Embaralhamento reprodutível: o mesmo participante vê sempre a mesma ordem.
+  // Embaralhamento reprodutível, com o nome do aluno como chave: o mesmo nome,
+  // na mesma sessão, vê sempre a mesma ordem, em qualquer navegador, e o
+  // professor refaz a ordem de um aluno só com o nome dele. Maiúsculas, acentos
+  // e espaços repetidos não mudam a chave.
+  function chaveDoAluno(nome, sessao) {
+    var limpo = String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/\s+/g, ' ').trim();
+    return limpo + '|' + (sessao || '');
+  }
+
   function semente(texto) {
     var h = 1779033703 ^ texto.length;
     for (var i = 0; i < texto.length; i++) {
@@ -87,5 +96,5 @@
     return copia;
   }
 
-  window.IntelIProvaConteudo = { linha: linha, blocos: blocos, embaralhar: embaralhar };
+  window.IntelIProvaConteudo = { linha: linha, blocos: blocos, embaralhar: embaralhar, chaveDoAluno: chaveDoAluno };
 })();

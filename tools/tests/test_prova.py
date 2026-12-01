@@ -385,3 +385,29 @@ def test_questoes_e_gabarito_nao_entram_no_repositorio():
             with open(os.path.join(pasta, nome), encoding="utf-8", errors="ignore") as fh:
                 texto = fh.read().lower()
             assert "insert into prova_gabarito" not in texto, nome
+
+
+def test_embaralhamento_usa_o_nome_do_aluno_como_chave(sala):
+    contexto, base, erros = sala
+    admin = _admin(contexto, base)
+    ana = _aluno(contexto, base, "Ana Souza")
+    _esperar(ana, "esperar")
+    admin.click(".pa-iniciar")
+    _esperar(ana, "prova")
+    # Maiúsculas, acentos e espaços repetidos não mudam a chave; outro nome ou outra sessão mudam.
+    assert ana.evaluate("""() => { const c = IntelIProvaConteudo.chaveDoAluno;
+        return [c('  ANA   Souza ', 's') === c('ana souza', 's'), c('José Luís', 's') === c('jose luis', 's'),
+                c('Ana Souza', 's') !== c('Ana Sousa', 's'), c('Ana Souza', 's') !== c('Ana Souza', 't')]; }""") == [True] * 4
+    # A tela segue a ordem que a chave do nome produz, e não a do identificador do participante.
+    esperada = ana.evaluate("""() => { const c = IntelIProvaConteudo;
+        return c.embaralhar([1, 2], c.chaveDoAluno('Ana Souza', '%s') + ':ordem'); }""" % SESSAO)
+    titulos = {1: "soma de uma lista", 2: "tamanho de uma lista"}
+    for posicao, ordem in enumerate(esperada):
+        ana.locator(".pv-mapa-item").nth(posicao).click()
+        assert titulos[ordem] in ana.inner_text(".pv-questao-titulo")
+        letras = ana.evaluate("""(o) => { const c = IntelIProvaConteudo;
+            return c.embaralhar([0, 1, 2, 3], c.chaveDoAluno('Ana Souza', '%s') + ':alt:' + o); }""" % SESSAO, ordem)
+        textos = {1: ["0.5", "1.0", "3", "[0.5, 0.3, 0.2]"], 2: ["0", "1", "2", "4"]}[ordem]
+        na_tela = [t.strip() for t in ana.locator(".pv-alternativa-texto").all_inner_texts()]
+        assert na_tela == [textos[i] for i in letras]
+    assert erros == []

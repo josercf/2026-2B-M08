@@ -39,7 +39,9 @@ questões, gabarito e rubricas existem só no banco e na pasta de avaliação do
 - O painel consulta a sala a cada 2 segundos e a tela do aluno bate a cada 3, por chamada direta
   ao PostgREST. Nenhuma biblioteca de CDN e nenhum canal de tempo real entram na prova, que são os
   dois pontos em que o quiz ao vivo já falhou em sala (ADR-019).
-- A ordem das objetivas e das alternativas é embaralhada por participante, de forma reprodutível.
+- A ordem das objetivas e das alternativas é embaralhada com o nome do aluno e a sessão como chave
+  (desde 01/12/2026; antes, o identificador do participante): o mesmo nome vê a mesma ordem em
+  qualquer navegador, e o professor refaz a ordem de um aluno a partir do nome.
 - Os trechos de código vêm dos artefatos que os grupos entregaram nas Sprints 1 a 3, sem
   identificação do grupo, e todo número de alternativa foi conferido por execução.
 - O professor lê cada resposta discursiva ao lado da rubrica antes de dar a nota, e a nota final

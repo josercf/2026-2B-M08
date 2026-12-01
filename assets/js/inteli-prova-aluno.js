@@ -274,7 +274,7 @@
     if (!comprovante) return;
     var endereco = new URL('verificar.html', window.location.href);
     endereco.search = '?c=' + comprovante.codigo;
-    window.IntelIProvaPdf.baixar(comprovante, eu.id, endereco.href);
+    window.IntelIProvaPdf.baixar(comprovante, conteudo.chaveDoAluno(comprovante.nome, sessao), endereco.href);
   });
 
   function mostrarEntregue(e) {
@@ -298,11 +298,13 @@
       carregando = false;
       var objetivas = r.questoes.filter(function (q) { return q.tipo === 'objetiva'; });
       var discursivas = r.questoes.filter(function (q) { return q.tipo !== 'objetiva'; });
-      questoes = conteudo.embaralhar(objetivas, eu.id + ':ordem').concat(discursivas);
+      // A chave do embaralhamento é o nome gravado no banco, com a sessão.
+      var chave = conteudo.chaveDoAluno(ultimo.nome, sessao);
+      questoes = conteudo.embaralhar(objetivas, chave + ':ordem').concat(discursivas);
       questoes.forEach(function (q) {
         if (q.tipo !== 'objetiva') return;
         var indices = q.conteudo.alternativas.map(function (_, i) { return i; });
-        q.alternativas = conteudo.embaralhar(indices, eu.id + ':alt:' + q.ordem);
+        q.alternativas = conteudo.embaralhar(indices, chave + ':alt:' + q.ordem);
       });
       r.respostas.forEach(function (x) { respostas[x.ordem] = { opcao: x.opcao, texto: x.texto }; });
       // Resposta digitada e ainda não confirmada pelo banco vale mais que a do banco.

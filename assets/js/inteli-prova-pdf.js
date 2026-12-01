@@ -9,9 +9,10 @@
 // O comprovante traz as respostas do próprio aluno e o selo do servidor. Ele
 // não reproduz enunciado, código nem alternativa.
 //
-//   IntelIProvaPdf.montar(comprovante, idDoParticipante, endereco) -> [linha]
+//   IntelIProvaPdf.montar(comprovante, chaveDoAluno, endereco)     -> [linha]
 //   IntelIProvaPdf.gerar(linhas, rodape)                           -> Uint8Array
-//   IntelIProvaPdf.baixar(comprovante, idDoParticipante, endereco)
+//   IntelIProvaPdf.baixar(comprovante, chaveDoAluno, endereco)
+// chaveDoAluno é IntelIProvaConteudo.chaveDoAluno(nome, sessao), a mesma da tela.
 //   IntelIProvaPdf.codigo(texto)                                   -> "XXXX-XXXX-..."
 (function () {
   'use strict';
