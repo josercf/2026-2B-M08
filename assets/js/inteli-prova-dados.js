@@ -9,6 +9,8 @@
 //     responder(id, ordem, opcao, texto)       -> Promise
 //     ocorrencia(id, tipo)                     -> Promise<situação>
 //     entregar(id)                             -> Promise
+//     comprovante(id)                          -> Promise<selo e respostas de quem entregou>
+//     verificar(codigo)                        -> Promise<{encontrado, ...}> (pública)
 //     iniciar(chave, sessao)                   -> Promise
 //     tempo(chave, sessao, minutos)            -> Promise
 //     encerrar(chave, sessao)                  -> Promise
@@ -63,6 +65,8 @@
       },
       ocorrencia: function (id, tipo) { return rpc('prova_ocorrencia', { p_participante: id, p_tipo: tipo }); },
       entregar: function (id) { return rpc('prova_entregar', { p_participante: id }); },
+      comprovante: function (id) { return rpc('prova_comprovante', { p_participante: id }); },
+      verificar: function (codigo) { return rpc('prova_verificar', { p_codigo: codigo }); },
       iniciar: function (chave, sessao) { return rpc('prova_admin_iniciar', { p_chave: chave, p_sessao: sessao }); },
       tempo: function (chave, sessao, minutos) {
         return rpc('prova_admin_tempo', { p_chave: chave, p_sessao: sessao, p_minutos: minutos });
@@ -155,6 +159,51 @@
         try { var e = ler(); var saida = f(e); gravar(e); resolve(saida); } catch (erro) { reject(erro); }
       });
     }
+    // Selo do modo de ensaio: as mesmas contas de exemplos/prova-supabase/prova.sql,
+    // com um segredo fixo, que aqui não protege nada.
+    function hex(buffer) {
+      return Array.prototype.map.call(new Uint8Array(buffer), function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+    }
+    function sha256(texto) {
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto)).then(hex);
+    }
+    function hmac(texto) {
+      var enc = new TextEncoder();
+      return crypto.subtle.importKey('raw', enc.encode('segredo-de-ensaio'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+        .then(function (k) { return crypto.subtle.sign('HMAC', k, enc.encode(texto)); }).then(hex);
+    }
+    function linhaDe(p) {
+      return Promise.all(QUESTOES_DE_ENSAIO.map(function (q) {
+        var r = p.respostas[q.ordem] || {};
+        if (q.tipo === 'objetiva') {
+          return Promise.resolve(q.ordem + ':' + (r.opcao === null || r.opcao === undefined ? '-' : String.fromCharCode(65 + r.opcao)));
+        }
+        if (!(r.texto || '').trim()) return Promise.resolve(q.ordem + ':-');
+        return sha256(r.texto).then(function (h) { return q.ordem + ':' + h; });
+      })).then(function (partes) { return partes.join(';'); });
+    }
+    function quando(iso) { return iso.slice(0, 19) + 'Z'; }
+    function selar(pid) {
+      var e = ler();
+      var p = participante(e, pid);
+      if (p.estado !== 'entregue' || !p.entregue_em) return Promise.reject(new Error('prova não entregue'));
+      var ja = (e.comprovantes || []).filter(function (c) { return c.participante === pid && c.entregue_em === p.entregue_em; })[0];
+      if (ja) return Promise.resolve(ja);
+      var selo = { participante: pid, entregue_em: p.entregue_em };
+      return linhaDe(p).then(function (linha) { selo.respostas = linha; return sha256(linha); }).then(function (h) {
+        selo.sha256 = h;
+        return hmac(p.sessao + '|' + p.nome + '|' + quando(p.entregue_em) + '|' + h);
+      }).then(function (a) {
+        selo.assinatura = a;
+        selo.codigo = a.slice(0, 20).toUpperCase();
+        var atual = ler();
+        atual.comprovantes = (atual.comprovantes || []).filter(function (c) { return c.participante !== pid; });
+        atual.comprovantes.push(selo);
+        gravar(atual);
+        return selo;
+      });
+    }
+
     function semGabarito(q) { return { ordem: q.ordem, tipo: q.tipo, conteudo: q.conteudo, pontos: q.pontos }; }
 
     return {
@@ -209,6 +258,36 @@
         var p = participante(e, pid);
         if (p.comecou_em) { p.estado = 'entregue'; p.entregue_em = p.entregue_em || agora(); }
       }); },
+      comprovante: function (pid) {
+        return selar(pid).then(function (c) {
+          var e = ler();
+          var p = participante(e, pid);
+          return {
+            titulo: sessaoDe(e, p.sessao).titulo, nome: p.nome, entregue_em: c.entregue_em, bloqueios: p.bloqueios,
+            codigo: c.codigo, respostas: c.respostas, sha256: c.sha256, assinatura: c.assinatura,
+            itens: QUESTOES_DE_ENSAIO.map(function (q) {
+              var r = p.respostas[q.ordem] || {};
+              return { ordem: q.ordem, tipo: q.tipo, titulo: q.conteudo.titulo,
+                       alternativas: (q.conteudo.alternativas || []).length,
+                       opcao: r.opcao === undefined ? null : r.opcao, texto: r.texto || null };
+            })
+          };
+        });
+      },
+      verificar: function (codigo) {
+        var limpo = String(codigo || '').replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
+        var e = ler();
+        var c = (e.comprovantes || []).filter(function (x) { return x.codigo === limpo; })[0];
+        if (!c) return Promise.resolve({ encontrado: false });
+        var p = participante(e, c.participante);
+        return linhaDe(p).then(sha256).then(function (h) {
+          return hmac(p.sessao + '|' + p.nome + '|' + quando(c.entregue_em) + '|' + c.sha256).then(function (a) {
+            return { encontrado: true, titulo: sessaoDe(e, p.sessao).titulo, nome: p.nome, entregue_em: c.entregue_em,
+                     codigo: c.codigo, sha256: c.sha256, assinatura: c.assinatura,
+                     respostas_conferem: h === c.sha256, assinatura_confere: a === c.assinatura };
+          });
+        });
+      },
       iniciar: function (chave, sessao) { return operar(function (e) {
         exigir(chave);
         var s = sessaoDe(e, sessao);
@@ -233,6 +312,7 @@
         exigir(chave);
         var p = participante(e, pid);
         p.estado = 'ativo'; p.entregue_em = null;
+        e.comprovantes = (e.comprovantes || []).filter(function (c) { return c.participante !== pid; });
         e.ocorrencias.push({ participante: pid, tipo: 'liberado', em: agora() });
       }); },
       painel: function (chave, sessao) { return operar(function (e) {
@@ -254,7 +334,9 @@
         return {
           questoes: QUESTOES_DE_ENSAIO,
           participantes: e.participantes.filter(function (p) { return p.sessao === sessao; }).map(function (p) {
+            var selo = (e.comprovantes || []).filter(function (c) { return c.participante === p.id; })[0] || {};
             return { id: p.id, nome: p.nome, situacao: p.estado, bloqueios: p.bloqueios, comecou: Boolean(p.comecou_em),
+                     codigo: selo.codigo || null, sha256: selo.sha256 || null,
                      respostas: lista(p),
                      notas: e.notas.filter(function (n) { return n.participante === p.id; }) };
           }).sort(function (a, b) { return a.nome.localeCompare(b.nome); })

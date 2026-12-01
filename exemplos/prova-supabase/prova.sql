@@ -339,3 +339,191 @@ grant execute on function prova_admin_liberar(text, uuid) to anon, authenticated
 grant execute on function prova_admin_painel(text, text) to anon, authenticated;
 grant execute on function prova_admin_respostas(text, text) to anon, authenticated;
 grant execute on function prova_admin_nota(text, uuid, int, numeric, text) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Comprovante de respostas (01/12/2026).
+--
+-- Ao entregar, o banco congela um selo por participante:
+--   respostas   linha canônica "1:C;2:-;...;17:<sha256 do texto>;18:-", com a letra
+--               da alternativa na ordem original da prova e, nas discursivas, o
+--               SHA-256 do texto em UTF-8 ("-" quando não há resposta)
+--   sha256      SHA-256 dessa linha em UTF-8
+--   assinatura  HMAC-SHA-256 de "sessao|nome|entregue_em em UTC|sha256", com um
+--               segredo que só existe no banco, gerado nele e nunca lido por função
+--               pública
+--   codigo      os 20 primeiros dígitos da assinatura, para a verificação
+--
+-- O selo não é recalculado depois de emitido. A verificação refaz a conta sobre as
+-- respostas gravadas agora e diz se ainda bate com o selo: qualquer resposta
+-- alterada no banco depois da entrega aparece como divergência.
+
+create table if not exists prova_segredo (
+  id boolean primary key default true check (id),
+  chave text not null
+);
+
+create table if not exists prova_comprovantes (
+  participante uuid primary key references prova_participantes (id) on delete cascade,
+  codigo text not null unique,
+  respostas text not null,
+  sha256 text not null,
+  assinatura text not null,
+  entregue_em timestamptz not null,
+  emitido_em timestamptz not null default now()
+);
+
+alter table prova_segredo enable row level security;
+alter table prova_comprovantes enable row level security;
+
+insert into prova_segredo (id, chave) values (true, encode(gen_random_bytes(32), 'hex'))
+on conflict (id) do nothing;
+
+create or replace function prova_linha_respostas(p_participante uuid)
+returns text language sql security definer set search_path = public, extensions as $$
+  select coalesce(string_agg(q.ordem || ':' || case
+           when q.tipo = 'objetiva' then coalesce(chr(65 + r.opcao), '-')
+           when char_length(trim(coalesce(r.texto, ''))) > 0
+             then encode(digest(convert_to(r.texto, 'UTF8'), 'sha256'), 'hex')
+           else '-' end, ';' order by q.ordem), '')
+    from prova_participantes p
+    join prova_questoes q on q.sessao = p.sessao
+    left join prova_respostas r on r.participante = p.id and r.ordem = q.ordem
+   where p.id = p_participante;
+$$;
+
+create or replace function prova_assinar(p_sessao text, p_nome text, p_entregue_em timestamptz, p_sha256 text)
+returns text language sql security definer set search_path = public, extensions as $$
+  select encode(hmac(
+           convert_to(p_sessao || '|' || p_nome || '|' ||
+                      to_char(p_entregue_em at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') || '|' || p_sha256, 'UTF8'),
+           convert_to((select chave from prova_segredo), 'UTF8'), 'sha256'), 'hex');
+$$;
+
+-- Interna: emite o selo do participante que entregou, uma vez por entrega.
+create or replace function prova_selar(p_participante uuid)
+returns prova_comprovantes language plpgsql security definer set search_path = public, extensions as $$
+declare p prova_participantes; c prova_comprovantes; v_linha text; v_hash text; v_assinatura text;
+begin
+  select * into p from prova_participantes where id = p_participante;
+  if p.id is null then raise exception 'participante não encontrado'; end if;
+  if p.estado <> 'entregue' or p.entregue_em is null then raise exception 'prova não entregue'; end if;
+  select * into c from prova_comprovantes where participante = p.id;
+  if c.participante is not null and c.entregue_em = p.entregue_em then return c; end if;
+  v_linha := prova_linha_respostas(p.id);
+  v_hash := encode(digest(convert_to(v_linha, 'UTF8'), 'sha256'), 'hex');
+  v_assinatura := prova_assinar(p.sessao, p.nome, p.entregue_em, v_hash);
+  insert into prova_comprovantes (participante, codigo, respostas, sha256, assinatura, entregue_em)
+  values (p.id, upper(left(v_assinatura, 20)), v_linha, v_hash, v_assinatura, p.entregue_em)
+  on conflict (participante) do update
+    set codigo = excluded.codigo, respostas = excluded.respostas, sha256 = excluded.sha256,
+        assinatura = excluded.assinatura, entregue_em = excluded.entregue_em, emitido_em = now()
+  returning * into c;
+  return c;
+end $$;
+
+-- Aluno: entregar a prova e congelar o selo. Substitui a versão acima.
+create or replace function prova_entregar(p_participante uuid)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  update prova_participantes set estado = 'entregue', entregue_em = coalesce(entregue_em, now())
+   where id = p_participante and comecou_em is not null;
+  if found then perform prova_selar(p_participante); end if;
+end $$;
+
+-- Professor: encerrar a prova e selar todos que entregaram. Substitui a versão acima.
+create or replace function prova_admin_encerrar(p_chave text, p_sessao text)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not quiz_chave_ok(p_chave) then raise exception 'chave do professor inválida'; end if;
+  update prova_sessoes set estado = 'encerrada', encerrada_em = now()
+   where sessao = p_sessao and estado = 'aberta';
+  update prova_participantes set estado = 'entregue', entregue_em = coalesce(entregue_em, now())
+   where sessao = p_sessao and comecou_em is not null and estado <> 'entregue';
+  perform prova_selar(id) from prova_participantes
+   where sessao = p_sessao and estado = 'entregue' and entregue_em is not null;
+end $$;
+
+-- Professor: liberar ou reabrir. Reabrir invalida o selo, e a nova entrega emite outro.
+create or replace function prova_admin_liberar(p_chave text, p_participante uuid)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not quiz_chave_ok(p_chave) then raise exception 'chave do professor inválida'; end if;
+  update prova_participantes set estado = 'ativo', entregue_em = null where id = p_participante;
+  if found then
+    delete from prova_comprovantes where participante = p_participante;
+    insert into prova_ocorrencias (participante, tipo) values (p_participante, 'liberado');
+  end if;
+end $$;
+
+-- Aluno: o comprovante, depois de entregar. Traz as próprias respostas e o selo.
+create or replace function prova_comprovante(p_participante uuid)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare p prova_participantes; s prova_sessoes; c prova_comprovantes;
+begin
+  c := prova_selar(p_participante);
+  select * into p from prova_participantes where id = p_participante;
+  select * into s from prova_sessoes where sessao = p.sessao;
+  return jsonb_build_object(
+    'titulo', s.titulo, 'nome', p.nome, 'entregue_em', c.entregue_em, 'bloqueios', p.bloqueios,
+    'codigo', c.codigo, 'respostas', c.respostas, 'sha256', c.sha256, 'assinatura', c.assinatura,
+    'itens', (select coalesce(jsonb_agg(jsonb_build_object(
+                'ordem', q.ordem, 'tipo', q.tipo, 'titulo', q.conteudo ->> 'titulo',
+                'alternativas', coalesce(jsonb_array_length(q.conteudo -> 'alternativas'), 0),
+                'opcao', r.opcao, 'texto', r.texto) order by q.ordem), '[]'::jsonb)
+                from prova_questoes q
+                left join prova_respostas r on r.participante = p.id and r.ordem = q.ordem
+               where q.sessao = p.sessao));
+end $$;
+
+-- Pública: verificar um comprovante pelo código. Refaz o SHA-256 sobre as respostas
+-- gravadas agora e a assinatura sobre os dados do selo.
+create or replace function prova_verificar(p_codigo text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare c prova_comprovantes; p prova_participantes; s prova_sessoes; v_hash text;
+begin
+  select * into c from prova_comprovantes
+   where codigo = upper(regexp_replace(coalesce(p_codigo, ''), '[^0-9A-Fa-f]', '', 'g'));
+  if c.participante is null then return jsonb_build_object('encontrado', false); end if;
+  select * into p from prova_participantes where id = c.participante;
+  select * into s from prova_sessoes where sessao = p.sessao;
+  v_hash := encode(digest(convert_to(prova_linha_respostas(p.id), 'UTF8'), 'sha256'), 'hex');
+  return jsonb_build_object(
+    'encontrado', true, 'titulo', s.titulo, 'nome', p.nome, 'entregue_em', c.entregue_em,
+    'codigo', c.codigo, 'sha256', c.sha256, 'assinatura', c.assinatura,
+    'respostas_conferem', v_hash = c.sha256,
+    'assinatura_confere', prova_assinar(p.sessao, p.nome, c.entregue_em, c.sha256) = c.assinatura);
+end $$;
+
+-- Professor: respostas de todos, agora com o selo de cada um. Substitui a versão acima.
+create or replace function prova_admin_respostas(p_chave text, p_sessao text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not quiz_chave_ok(p_chave) then raise exception 'chave do professor inválida'; end if;
+  return jsonb_build_object(
+    'questoes', (select coalesce(jsonb_agg(jsonb_build_object(
+        'ordem', q.ordem, 'tipo', q.tipo, 'conteudo', q.conteudo,
+        'correta', g.correta, 'pontos', g.pontos, 'rubrica', g.rubrica) order by q.ordem), '[]'::jsonb)
+      from prova_questoes q
+      left join prova_gabarito g on g.sessao = q.sessao and g.ordem = q.ordem
+      where q.sessao = p_sessao),
+    'participantes', (select coalesce(jsonb_agg(jsonb_build_object(
+        'id', p.id, 'nome', p.nome, 'situacao', p.estado, 'bloqueios', p.bloqueios,
+        'comecou', p.comecou_em is not null,
+        'codigo', c.codigo, 'sha256', c.sha256,
+        'respostas', (select coalesce(jsonb_agg(jsonb_build_object(
+                        'ordem', r.ordem, 'opcao', r.opcao, 'texto', r.texto)), '[]'::jsonb)
+                        from prova_respostas r where r.participante = p.id),
+        'notas', (select coalesce(jsonb_agg(jsonb_build_object(
+                    'ordem', n.ordem, 'pontos', n.pontos, 'comentario', n.comentario)), '[]'::jsonb)
+                    from prova_notas n where n.participante = p.id)
+      ) order by p.nome), '[]'::jsonb)
+      from prova_participantes p
+      left join prova_comprovantes c on c.participante = p.id
+      where p.sessao = p_sessao));
+end $$;
+
+revoke execute on function prova_linha_respostas(uuid) from anon, authenticated, public;
+revoke execute on function prova_assinar(text, text, timestamptz, text) from anon, authenticated, public;
+revoke execute on function prova_selar(uuid) from anon, authenticated, public;
+grant execute on function prova_comprovante(uuid) to anon, authenticated;
+grant execute on function prova_verificar(text) to anon, authenticated;

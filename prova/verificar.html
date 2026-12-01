@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Verificação de comprovante - Módulo 08 AdmTech</title>
+  <!-- Verificação pública do comprovante de respostas da prova (ADR-021). Abre com
+       ?c=<código>. O servidor refaz o SHA-256 sobre as respostas gravadas e a
+       assinatura sobre os dados do selo, e esta página confere, no navegador, o
+       SHA-256 da linha de respostas que o aluno colar do PDF.
+         ?prova-demo=1  sala em memória, para ensaio e testes -->
+  <link rel="stylesheet" href="../assets/css/inteli-brand.css">
+  <link rel="stylesheet" href="../assets/css/inteli-prova.css">
+</head>
+<body class="prova">
+  <main class="pv pv-verificar">
+    <header class="pv-topo">
+      <img src="../assets/img/inteli-logo-negativa.svg" alt="Inteli" class="pv-logo">
+      <p class="pv-titulo">Verificação de comprovante</p>
+    </header>
+    <section class="pv-tela pv-ver">
+      <h1>Verificar um comprovante de respostas</h1>
+      <form class="pv-form pv-ver-form">
+        <label class="pv-rotulo" for="pv-codigo">Código do comprovante</label>
+        <input id="pv-codigo" type="text" maxlength="40" autocomplete="off" required placeholder="XXXX-XXXX-XXXX-XXXX-XXXX">
+        <button type="submit" class="pv-botao pv-principal">Verificar</button>
+        <p class="pv-erro" aria-live="polite"></p>
+      </form>
+      <div class="pv-ver-resultado" hidden>
+        <p class="pv-ver-veredito"></p>
+        <table class="pv-regras">
+          <tbody>
+            <tr><th scope="row">Prova</th><td data-campo="titulo"></td></tr>
+            <tr><th scope="row">Aluno</th><td data-campo="nome"></td></tr>
+            <tr><th scope="row">Entregue em</th><td data-campo="entregue"></td></tr>
+            <tr><th scope="row">SHA-256 das respostas</th><td data-campo="sha256" class="pv-ver-valor"></td></tr>
+            <tr><th scope="row">Assinatura do servidor</th><td data-campo="assinatura" class="pv-ver-valor"></td></tr>
+            <tr><th scope="row">Respostas gravadas</th><td data-campo="respostas"></td></tr>
+            <tr><th scope="row">Assinatura</th><td data-campo="assinatura-ok"></td></tr>
+          </tbody>
+        </table>
+        <form class="pv-form pv-ver-linha">
+          <label class="pv-rotulo" for="pv-linha">Conferir a linha de respostas do PDF</label>
+          <textarea id="pv-linha" rows="4" spellcheck="false" placeholder="1:C;2:A;..."></textarea>
+          <button type="submit" class="pv-botao">Calcular o SHA-256 neste navegador</button>
+          <p class="pv-ver-local" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+  <script src="../assets/js/inteli-quiz-config.js"></script>
+  <script src="../assets/js/inteli-prova-dados.js"></script>
+  <script src="../assets/js/inteli-prova-pdf.js"></script>
+  <script src="../assets/js/inteli-prova-verificar.js"></script>
+</body>
+</html>

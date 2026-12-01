@@ -240,6 +240,101 @@ def test_sem_sessao_no_endereco(sala):
     assert page.eval_on_selector(".pv", "e => e.dataset.estado") == "sem-sessao"
 
 
+# ---------------------------------------------------------- comprovante
+
+def _entregar_tudo(contexto, base):
+    admin = _admin(contexto, base)
+    ana = _aluno(contexto, base, "Ana Souza")
+    _esperar(ana, "esperar")
+    admin.click(".pa-iniciar")
+    _esperar(ana, "prova")
+    _ir_para(ana, "soma de uma lista")
+    _responder(ana, "1.0")
+    _ir_para(ana, "justificativa")
+    ana.fill(".pv-texto", "Porque cada peso é a fração do patrimônio: ação, não opinião.")
+    ana.wait_for_function("document.querySelectorAll('.pv-mapa-item[data-respondida=sim]').length === 2")
+    ana.click(".pv-entregar")
+    ana.click(".pv-confirma-sim")
+    _esperar(ana, "entregue")
+    ana.wait_for_selector(".pv-comprovante:not([hidden])")
+    return admin, ana
+
+
+def test_comprovante_em_pdf_traz_respostas_sha256_e_assinatura(sala, tmp_path):
+    import hashlib
+
+    contexto, base, erros = sala
+    admin, ana = _entregar_tudo(contexto, base)
+    codigo = ana.inner_text(".pv-comprovante-codigo")
+    sha = ana.inner_text(".pv-comprovante-hash")
+    assert re.fullmatch(r"([0-9A-F]{4}-){4}[0-9A-F]{4}", codigo)
+
+    with ana.expect_download() as espera:
+        ana.click(".pv-baixar")
+    destino = tmp_path / "comprovante.pdf"
+    espera.value.save_as(str(destino))
+    bruto = destino.read_bytes()
+    assert bruto.startswith(b"%PDF-1.4") and bruto.rstrip().endswith(b"%%EOF")
+    assert max(bruto) < 128  # arquivo todo em ASCII: os deslocamentos do xref valem
+    pdf = bruto.decode("ascii")
+    # Cada deslocamento do xref aponta para o começo do objeto de mesmo número.
+    inicio = int(re.search(r"startxref\n(\d+)", pdf).group(1))
+    assert pdf[inicio:inicio + 4] == "xref"
+    entradas = re.findall(r"(\d{10}) 00000 n ", pdf[inicio:])
+    for numero, posicao in enumerate(entradas, start=1):
+        assert pdf[int(posicao):].startswith("%d 0 obj" % numero), numero
+    comprimento, fluxo = re.search(r"/Length (\d+) >>\nstream\n(.*?)endstream", pdf, re.S).groups()
+    assert int(comprimento) == len(fluxo)
+
+    texto = re.sub(r"\\(\d{3})", lambda m: chr(int(m.group(1), 8)), pdf)
+    assert "COMPROVANTE DE RESPOSTAS" in texto and "Ana Souza" in texto
+    assert sha in texto and codigo in texto
+    assert "ação, não opinião" in texto                    # acentuação em WinAnsi
+    assert "verificar.html?c=" + codigo.replace("-", "") in texto
+    # O PDF não reproduz enunciado nem alternativa.
+    assert "Assinale" not in texto and "print(sum(pesos))" not in texto
+
+    # O SHA-256 é o da linha de respostas, e a linha traz a letra de registro e o hash do texto.
+    linha = re.search(r"\((1:[A-D-];2:[A-D-];3:[0-9a-f]{64})\) Tj", texto)
+    discursiva = hashlib.sha256("Porque cada peso é a fração do patrimônio: ação, não opinião.".encode()).hexdigest()
+    assert linha and linha.group(1) == "1:B;2:-;3:" + discursiva
+    assert hashlib.sha256(linha.group(1).encode()).hexdigest() == sha
+    assert erros == []
+
+
+def test_verificacao_publica_confere_e_some_quando_a_prova_e_reaberta(sala):
+    contexto, base, erros = sala
+    admin, ana = _entregar_tudo(contexto, base)
+    codigo = ana.inner_text(".pv-comprovante-codigo")
+    ver = contexto.new_page()
+    ver.goto("%s/prova/verificar.html?prova-demo=1&c=%s" % (base, codigo.replace("-", "")), wait_until="load")
+    ver.wait_for_selector(".pv-ver-resultado:not([hidden])")
+    assert ver.get_attribute(".pv-ver-veredito", "data-confere") == "sim"
+    assert "Ana Souza" in ver.inner_text(".pv-ver-resultado")
+    ver.fill("#pv-linha", "1:A;2:-;3:-")
+    ver.click(".pv-ver-linha button")
+    ver.wait_for_function("document.querySelector('.pv-ver-local').textContent.startsWith('Não confere')")
+
+    # O painel mostra o código, e reabrir a prova invalida o comprovante.
+    admin.click('[data-aba="respostas"][role="tab"]')
+    admin.wait_for_selector(".pa-notas tbody tr")
+    assert codigo.replace("-", "") in admin.inner_text(".pa-notas tbody tr")
+    admin.click('[data-aba="sala"][role="tab"]')
+    _linha(admin, "Ana Souza").locator(".pa-liberar").click()
+    admin.wait_for_function("document.querySelector('.pa-sala tbody tr').dataset.situacao === 'ativo'")
+    ver.click(".pv-ver-form button")
+    ver.wait_for_function("document.querySelector('.pv-ver-form .pv-erro').textContent.includes('não encontrado')")
+    assert erros == []
+
+
+def test_segredo_do_selo_nasce_no_banco_e_nao_e_lido_por_funcao_publica():
+    sql = _sql()
+    assert "encode(gen_random_bytes(32), 'hex')" in sql
+    assert "revoke execute on function prova_assinar" in sql and "revoke execute on function prova_selar" in sql
+    for corpo in re.findall(r"returns jsonb.*?\$\$(.*?)\$\$", sql, flags=re.S):
+        assert "prova_segredo" not in corpo and "chave from" not in corpo
+
+
 # ------------------------------------------------------------------ SQL
 
 def _sql():
@@ -250,11 +345,13 @@ def _sql():
 def test_sql_so_cria_objetos_prova_e_nao_remove_nada():
     sql = _sql()
     tabelas = re.findall(r"create table if not exists (\w+)", sql)
-    assert len(tabelas) == 7 and all(t.startswith("prova_") for t in tabelas)
+    assert len(tabelas) == 9 and all(t.startswith("prova_") for t in tabelas)
     for nome in re.findall(r"create or replace function (\w+)", sql):
         assert nome.startswith("prova_"), nome
-    for proibido in ("drop table", "truncate", "drop function", "delete from"):
+    for proibido in ("drop table", "truncate", "drop function"):
         assert proibido not in sql
+    # A única remoção de linha é a do selo, quando o professor reabre a prova do aluno.
+    assert re.findall(r"delete from (\w+)", sql) == ["prova_comprovantes"]
 
 
 def test_sql_nenhuma_tabela_e_legivel_pela_chave_publica():
@@ -269,7 +366,8 @@ def test_sql_nenhuma_tabela_e_legivel_pela_chave_publica():
 def test_sql_toda_funcao_do_professor_confere_a_chave():
     sql = _sql()
     corpos = re.findall(r"create or replace function (prova_admin_\w+)\(.*?\$\$(.*?)\$\$", sql, flags=re.S)
-    assert len(corpos) == 7
+    # Sete funções, e três delas (encerrar, liberar e respostas) têm segunda versão, com o selo.
+    assert len(corpos) == 10 and len({nome for nome, _ in corpos}) == 7
     for nome, corpo in corpos:
         assert "if not quiz_chave_ok(p_chave) then raise exception" in corpo, nome
 

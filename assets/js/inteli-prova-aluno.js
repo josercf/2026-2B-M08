@@ -167,7 +167,7 @@
   }
 
   function decidir(e) {
-    if (entregando) return;
+    if (entregando) { if (e.situacao === 'entregue') buscarComprovante(); return; }
     var primeira = novaCarga;
     novaCarga = false;
     $('.pv-titulo').textContent = e.titulo;
@@ -206,7 +206,30 @@
     mostrar('portao');
   }
 
+  // Comprovante: o selo é emitido pelo banco na entrega. A tela pede o
+  // comprovante até conseguir e libera o botão do PDF.
+  var comprovante = null;
+  var buscando = false;
+  function buscarComprovante() {
+    if (comprovante || buscando || !eu) return;
+    buscando = true;
+    dados.comprovante(eu.id).then(function (c) {
+      buscando = false;
+      comprovante = c;
+      $('.pv-comprovante-codigo').textContent = window.IntelIProvaPdf.codigo(c.codigo);
+      $('.pv-comprovante-hash').textContent = c.sha256;
+      $('.pv-comprovante').hidden = false;
+    }, function () { buscando = false; });
+  }
+  $('.pv-baixar').addEventListener('click', function () {
+    if (!comprovante) return;
+    var endereco = new URL('verificar.html', window.location.href);
+    endereco.search = '?c=' + comprovante.codigo;
+    window.IntelIProvaPdf.baixar(comprovante, eu.id, endereco.href);
+  });
+
   function mostrarEntregue(e) {
+    if (e.situacao === 'entregue') buscarComprovante();
     if (estadoAtual() === 'entregue') return;
     $('.pv-entregue-texto').textContent = e.situacao === 'entregue'
       ? 'Suas respostas estão gravadas. Pode fechar esta janela.'
@@ -405,6 +428,7 @@
       }).then(function () {
         $('.pv-entregue-texto').textContent = (porTempo ? 'O tempo acabou. ' : '') +
           'Suas respostas estão gravadas. Pode fechar esta janela.';
+        buscarComprovante();
         tela.sair().catch(function () {});
       }, function () { setTimeout(tentar, 2500); });
     };

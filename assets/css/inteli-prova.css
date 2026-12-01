@@ -274,3 +274,14 @@ body.prova {
 .pa-resposta-nota input[type="number"] { width: 90px; padding: 6px; }
 .pa-resposta-nota input[type="text"] { flex: 1; min-width: 200px; padding: 6px; }
 .pa-aviso { font-weight: 600; min-height: 1.4em; }
+
+/* --------------------------------------------------------------- comprovante */
+
+.pv-comprovante { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 16px; padding: 20px; border: 2px solid var(--seg-primaria); max-width: 720px; }
+.pv-comprovante .pv-regras { margin-top: 0; }
+.pv-comprovante-codigo { font-weight: 700; letter-spacing: 0.04em; }
+.pv-comprovante-hash, .pv-ver-valor { word-break: break-all; font-size: 14px; }
+.pv-comprovante p { font-size: 15px; }
+.pv-ver { display: flex; }
+.pv-ver-veredito { font-weight: 700; padding: 12px 14px; border-left: 8px solid var(--seg-secundaria); background: var(--seg-superficie); }
+.pv-ver-veredito[data-confere="nao"] { border-left-color: var(--seg-destaque); }

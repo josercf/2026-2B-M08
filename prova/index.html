@@ -84,6 +84,17 @@
       <svg class="icone pv-icone-grande" aria-hidden="true"><use href="../assets/icons/icones.svg#check"></use></svg>
       <h1>Prova entregue</h1>
       <p class="pv-entregue-texto">Suas respostas estão gravadas. Pode fechar esta janela.</p>
+      <div class="pv-comprovante" hidden>
+        <p class="pv-rotulo">Comprovante de respostas</p>
+        <table class="pv-regras">
+          <tbody>
+            <tr><th scope="row">Código</th><td class="pv-comprovante-codigo"></td></tr>
+            <tr><th scope="row">SHA-256</th><td class="pv-comprovante-hash"></td></tr>
+          </tbody>
+        </table>
+        <button type="button" class="pv-botao pv-principal pv-baixar">Baixar o comprovante em PDF</button>
+        <p>O arquivo traz as suas respostas, o SHA-256 delas e a assinatura do servidor. Este mesmo endereço, neste navegador, reabre o comprovante.</p>
+      </div>
     </section>
 
     <section class="pv-tela pv-prova">
@@ -131,6 +142,7 @@
   <script src="../assets/js/inteli-quiz-config.js"></script>
   <script src="../assets/js/inteli-prova-dados.js"></script>
   <script src="../assets/js/inteli-prova-conteudo.js"></script>
+  <script src="../assets/js/inteli-prova-pdf.js"></script>
   <script src="../assets/js/inteli-prova-aluno.js"></script>
 </body>
 </html>

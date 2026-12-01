@@ -279,7 +279,7 @@
     // Notas por aluno.
     var cab = $('.pa-notas thead tr');
     cab.textContent = '';
-    ['Aluno', 'Acertos', 'Objetivas'].concat(discursivas.map(function (q) { return 'Q' + q.ordem; }), ['Total', 'Bloqueios'])
+    ['Aluno', 'Acertos', 'Objetivas'].concat(discursivas.map(function (q) { return 'Q' + q.ordem; }), ['Total', 'Bloqueios', 'Comprovante'])
       .forEach(function (t, i) { var th = el('th', i ? 'pa-num' : '', t); cab.appendChild(th); });
     var corpo = $('.pa-notas tbody');
     corpo.textContent = '';
@@ -292,7 +292,7 @@
       tr.insertCell().textContent = p.nome;
       [n.acertos + ' de ' + objetivas.length, virgula(n.objetiva)].concat(
         discursivas.map(function (q) { return notas[q.ordem] ? virgula(notas[q.ordem].pontos) : 'a corrigir'; }),
-        [virgula(n.total) + (n.falta ? ' parcial' : ''), p.bloqueios]
+        [virgula(n.total) + (n.falta ? ' parcial' : ''), p.bloqueios, p.codigo || 'sem entrega']
       ).forEach(function (t) { var td = tr.insertCell(); td.className = 'pa-num'; td.textContent = t; });
       if (!n.falta) { soma += n.total; completos += 1; }
     });
@@ -384,7 +384,7 @@
     var questoes = correcao.questoes;
     function campo(v) { return '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"'; }
     var linhas = [['nome', 'situacao', 'bloqueios', 'acertos', 'objetivas'].concat(
-      questoes.map(function (q) { return 'q' + q.ordem; }), ['discursivas', 'total', 'discursivas_sem_nota']).map(campo).join(';')];
+      questoes.map(function (q) { return 'q' + q.ordem; }), ['discursivas', 'total', 'discursivas_sem_nota', 'comprovante', 'sha256']).map(campo).join(';')];
     correcao.participantes.filter(function (p) { return p.comecou; }).forEach(function (p) {
       var n = notaDe(p, questoes);
       var resp = mapa(p.respostas), notas = mapa(p.notas);
@@ -395,7 +395,7 @@
             return r && r.opcao !== null && r.opcao !== undefined ? LETRAS.charAt(r.opcao) : '';
           }
           return notas[q.ordem] ? virgula(notas[q.ordem].pontos) : '';
-        }), [virgula(n.discursiva), virgula(n.total), n.falta]).map(campo).join(';'));
+        }), [virgula(n.discursiva), virgula(n.total), n.falta, p.codigo || '', p.sha256 || '']).map(campo).join(';'));
     });
     var blob = new Blob(['﻿' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     var a = document.createElement('a');
