@@ -34,7 +34,7 @@ def tela_perfil(universo: list[str], empresas: dict[str, str]) -> list[dict]:
         cartao("root", "form"),
         coluna("form", ["titulo", "sub", "perfil", "ativos", "horizonte", "valor", "enviar"]),
         texto("titulo", "## Qual é o seu objetivo?"),
-        texto("sub", "Descreva no campo acima com suas palavras ou ajuste aqui. Você confere tudo antes de calcular.",
+        texto("sub", "Ajuste os campos e clique em Calcular minha carteira. Nada é investido de verdade.",
               "caption"),
         {"id": "perfil", "component": "ChoicePicker", "label": "Quanto risco você aceita?",
          "variant": "mutuallyExclusive", "displayStyle": "chips",
@@ -50,7 +50,7 @@ def tela_perfil(universo: list[str], empresas: dict[str, str]) -> list[dict]:
         texto("enviar_rotulo", "Calcular minha carteira"),
         botao_evento(
             "enviar", "enviar_rotulo", "otimizar_carteira", variante="primary",
-            mensagem="Otimizar a carteira com os dados do formulário",
+            mensagem="Calcular minha carteira",
             contexto={"perfil": ligar("/perfil"), "ativos": ligar("/ativos"),
                       "horizonte_anos": ligar("/horizonte_anos"), "valor": ligar("/valor")},
         ),

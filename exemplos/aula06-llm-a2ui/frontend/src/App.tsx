@@ -7,6 +7,8 @@ import {api, type Chamada, type Passo, type RespostaAgente} from './api';
 import logo from '../../../../assets/img/inteli-logo-positiva.svg';
 
 type Fala = {autor: 'voce' | 'agente'; texto: string};
+// O fio da conversa intercala falas e telas: cada tela A2UI aparece logo depois da fala que a trouxe.
+type ItemDoFio = ({tipo: 'fala'} & Fala) | {tipo: 'tela'; id: string};
 type Registro = {id: number; direcao: 'agente → tela' | 'tela → agente' | 'erro'; tipo: string; json: unknown};
 type Etapa = 'objetivo' | 'carteira' | 'explorar';
 
@@ -40,8 +42,9 @@ export function App() {
   const [sessao, setSessao] = useState('');
   const [superficies, setSuperficies] = useState<SurfaceModel<ReactCatalogComponent>[]>([]);
   const [aberta, setAberta] = useState<string | null>(null);
-  const [conversa, setConversa] = useState<Fala[]>([]);
-  const [verConversa, setVerConversa] = useState(false);
+  const [fio, setFio] = useState<ItemDoFio[]>([]);
+  const [assistente, setAssistente] = useState(true);
+  const fimDoFio = useRef<HTMLDivElement>(null);
   const [registros, setRegistros] = useState<Registro[]>([]);
   const [passos, setPassos] = useState<Passo[]>([]);
   const [custos, setCustos] = useState<{total_usd: number; chamadas: number; registros: Chamada[]; teto_usd: number} | null>(null);
@@ -71,7 +74,10 @@ export function App() {
   useEffect(() => {
     const atualizar = () => setSuperficies(Array.from(processador.model.surfacesMap.values()));
     const criada = processador.onSurfaceCreated(s => { atualizar(); setAberta(s.id); });
-    const apagada = processador.onSurfaceDeleted(atualizar);
+    const apagada = processador.onSurfaceDeleted(id => {
+      atualizar();
+      setFio(f => f.filter(x => !(x.tipo === 'tela' && x.id === (id as unknown as string))));
+    });
     return () => { criada.unsubscribe(); apagada.unsubscribe(); };
   }, [processador]);
 
@@ -79,19 +85,34 @@ export function App() {
     sessaoRef.current = resp.sessao;
     setSessao(resp.sessao);
     setPassos(resp.passos);
+    const criadas: string[] = [];
+    const tocadas: string[] = [];
     for (const m of resp.mensagens) {
-      registrar('agente → tela', tipoDaMensagem(m), m);
+      const tipo = tipoDaMensagem(m);
+      const corpo = (m as Record<string, {surfaceId?: string}>)[tipo];
+      if (tipo === 'createSurface' && corpo?.surfaceId) criadas.push(corpo.surfaceId);
+      if (tipo === 'updateDataModel' && corpo?.surfaceId) tocadas.push(corpo.surfaceId);
+      registrar('agente → tela', tipo, m);
       processador.processMessages(m as never);
       await new Promise(ok => setTimeout(ok, 90)); // devagar de propósito, para ver o protocolo
     }
-    if (resp.fala) setConversa(c => [...c, {autor: 'agente', texto: resp.fala}]);
+    // A tela criada ou atualizada por último é a que fica aberta no palco; as outras recolhem.
+    const paraOFio = [...criadas.filter(id => id !== 'perfil'),
+                      ...(criadas.length ? [] : tocadas)].filter((id, i, a) => a.indexOf(id) === i);
+    setFio(f => {
+      const sem = f.filter(x => !(x.tipo === 'tela' && paraOFio.includes(x.id)));
+      const novos: ItemDoFio[] = [];
+      if (resp.fala) novos.push({tipo: 'fala', autor: 'agente', texto: resp.fala});
+      return [...sem, ...novos];
+    });
+    if (paraOFio.length) setAberta(paraOFio[paraOFio.length - 1]);
     api.custos().then(setCustos);
   }, [processador, registrar]);
 
   const executar = useCallback(async (tarefa: () => Promise<RespostaAgente>) => {
     setOcupado(true);
     try { await aplicar(await tarefa()); }
-    catch (e) { setConversa(c => [...c, {autor: 'agente', texto: `Algo deu errado: ${(e as Error).message}`}]); }
+    catch (e) { setFio(f => [...f, {tipo: 'fala', autor: 'agente', texto: `Algo deu errado: ${(e as Error).message}`}]); }
     finally { setOcupado(false); }
   }, [aplicar]);
 
@@ -99,7 +120,7 @@ export function App() {
     const envelope = {version: '1.0', action: acao};
     registrar('tela → agente', 'action', envelope);
     const legenda = (acao as {userMessage?: string}).userMessage ?? `Clique: ${acao.name}`;
-    setConversa(c => [...c, {autor: 'voce', texto: legenda}]);
+    setFio(f => [...f, {tipo: 'fala', autor: 'voce', texto: legenda}]);
     executar(() => api.acao(sessaoRef.current, envelope));
   };
 
@@ -116,7 +137,7 @@ export function App() {
     e?.preventDefault();
     const t = (conteudo ?? texto).trim();
     if (!t || ocupado) return;
-    setConversa(c => [...c, {autor: 'voce', texto: t}]);
+    setFio(f => [...f, {tipo: 'fala', autor: 'voce', texto: t}]);
     setTexto('');
     executar(() => api.mensagem(sessaoRef.current, t));
   };
@@ -129,8 +150,25 @@ export function App() {
   }, [superficies]);
   const indiceEtapa = ETAPAS.findIndex(x => x.id === etapa);
 
-  const ultimaFala = [...conversa].reverse().find(f => f.autor === 'agente');
-  const recentes = superficies.slice().reverse();
+  useEffect(() => { fimDoFio.current?.scrollIntoView({behavior: 'smooth', block: 'end'}); }, [fio, ocupado, assistente]);
+
+  // No palco, a tela mais recente vem primeiro; o formulário, criado antes de todas, desce para o fim.
+  const noPalco = superficies.slice().reverse();
+
+  const cartao = (s: SurfaceModel<ReactCatalogComponent>) => {
+    const r = rotuloDa(s.id);
+    const estaAberta = aberta === s.id;
+    return (
+      <article key={s.id} className={estaAberta ? 'superficie aberta' : 'superficie recolhida'}>
+        <button className="superficie-cabecalho" onClick={() => setAberta(estaAberta ? null : s.id)} aria-expanded={estaAberta}>
+          <span className="superficie-titulo">{r.titulo}</span>
+          {bastidores && <code>surfaceId: {s.id}</code>}
+          <span className="superficie-acao">{estaAberta ? 'Recolher' : 'Abrir'}</span>
+        </button>
+        <div className="superficie-corpo" hidden={!estaAberta}><A2uiSurface surface={s} /></div>
+      </article>
+    );
+  };
 
   return (
     <MarkdownContext.Provider value={renderMarkdown}>
@@ -144,11 +182,15 @@ export function App() {
           </div>
         </div>
         <div className="topo-acoes">
-          {mercado && (
+          {bastidores && mercado && (
             <span className={mercado.modo_offline ? 'estado alerta' : 'estado ok'} title={mercado.descricao}>
-              <i />{mercado.modo_offline ? 'Agente em modo offline' : `Agente conectado (${mercado.provedor})`}
+              <i />{mercado.modo_offline ? 'LLM desligado (modo offline)' : `LLM: ${mercado.provedor}`}
             </span>
           )}
+          <button className={assistente ? 'alternar ativo' : 'alternar'} onClick={() => setAssistente(a => !a)}
+                  aria-pressed={assistente}>
+            {assistente ? 'Ocultar assistente' : 'Conversar com o assistente'}
+          </button>
           <button className={bastidores ? 'alternar ativo' : 'alternar'} onClick={() => setBastidores(b => !b)}
                   aria-pressed={bastidores}>
             {bastidores ? 'Ocultar bastidores' : 'Ver bastidores'}
@@ -156,7 +198,36 @@ export function App() {
         </div>
       </header>
 
-      <main className={bastidores ? 'grade-principal com-bastidores' : 'grade-principal'}>
+      <main className={`grade-principal${assistente ? ' com-assistente' : ''}${bastidores ? ' com-bastidores' : ''}`}>
+        {assistente && (
+          <aside className="painel-assistente" aria-label="Assistente">
+            <div className="painel-assistente-topo">
+              <span className="assistente-avatar" aria-hidden="true">A</span>
+              <div><b>Assistente</b><small>Monta e explica a carteira com você</small></div>
+            </div>
+            <div className="fio" aria-live="polite">
+              {fio.map((item, i) => item.tipo === 'fala' && (
+                <div key={i} className={`fala ${item.autor}`}><p>{item.texto}</p></div>
+              ))}
+              {ocupado && <div className="carregando" role="status"><span /><span /><span /> Pensando</div>}
+              <div ref={fimDoFio} />
+            </div>
+            <div className="chat-rodape">
+              <div className="sugestoes">
+                {SUGESTOES[etapa].map(x => (
+                  <button key={x} onClick={() => enviarTexto(undefined, x)} disabled={ocupado}>{x}</button>
+                ))}
+              </div>
+              <form onSubmit={enviarTexto} className="entrada">
+                <input value={texto} onChange={e => setTexto(e.target.value)} disabled={ocupado}
+                       placeholder={etapa === 'objetivo' ? 'Conte o que você quer investir' : 'Pergunte sobre a sua carteira'}
+                       aria-label="Mensagem para o assistente" />
+                <button disabled={ocupado || !texto.trim()}>Enviar</button>
+              </form>
+            </div>
+          </aside>
+        )}
+
         <section className="palco">
           <ol className="etapas" aria-label="Etapas">
             {ETAPAS.map((e, i) => (
@@ -167,49 +238,8 @@ export function App() {
             ))}
           </ol>
 
-          <div className="assistente">
-            <div className="assistente-fala">
-              <span className="assistente-avatar" aria-hidden="true">A</span>
-              <p>{ocupado ? 'Estou trabalhando nisso…' : ultimaFala?.texto ?? 'Carregando…'}</p>
-            </div>
-            <form onSubmit={enviarTexto} className="entrada">
-              <input value={texto} onChange={e => setTexto(e.target.value)} disabled={ocupado}
-                     placeholder="Descreva o que você quer, com suas palavras" aria-label="Mensagem para o agente" />
-              <button disabled={ocupado || !texto.trim()}>Enviar</button>
-            </form>
-            <div className="sugestoes">
-              <span>Experimente:</span>
-              {SUGESTOES[etapa].map(x => (
-                <button key={x} onClick={() => enviarTexto(undefined, x)} disabled={ocupado}>{x}</button>
-              ))}
-            </div>
-            {conversa.length > 1 && (
-              <details className="historico" open={verConversa} onToggle={e => setVerConversa((e.target as HTMLDetailsElement).open)}>
-                <summary>Ver conversa completa ({conversa.length} mensagens)</summary>
-                <div className="falas">
-                  {conversa.map((f, i) => <p key={i} className={`fala ${f.autor}`}>{f.texto}</p>)}
-                </div>
-              </details>
-            )}
-          </div>
-
-          {ocupado && <div className="carregando" role="status"><span /><span /><span /> O agente está montando a próxima tela</div>}
-          {!ocupado && superficies.length === 0 && <div className="vazio">A primeira tela aparece aqui em instantes.</div>}
-
-          {recentes.map(s => {
-            const r = rotuloDa(s.id);
-            const estaAberta = aberta === s.id;
-            return (
-              <article key={s.id} className={estaAberta ? 'superficie aberta' : 'superficie recolhida'}>
-                <button className="superficie-cabecalho" onClick={() => setAberta(estaAberta ? null : s.id)} aria-expanded={estaAberta}>
-                  <span className="superficie-titulo">{r.titulo}</span>
-                  {bastidores && <code>surfaceId: {s.id}</code>}
-                  <span className="superficie-acao">{estaAberta ? 'Recolher' : 'Abrir'}</span>
-                </button>
-                <div className="superficie-corpo" hidden={!estaAberta}><A2uiSurface surface={s} /></div>
-              </article>
-            );
-          })}
+          {superficies.length === 0 && <div className="vazio">Carregando o formulário…</div>}
+          {noPalco.map(cartao)}
 
           <p className="rodape">Simulação educacional com dados históricos do acervo. Não é recomendação de investimento.</p>
         </section>
@@ -218,7 +248,8 @@ export function App() {
           <aside className="bastidores" aria-label="Bastidores">
             <div className="bastidores-titulo">
               <h2>Bastidores</h2>
-              <p>O que trafega entre o agente e a tela, passo a passo e quanto custa · sessão {sessao || '…'}</p>
+              <p>O que trafega entre o agente e a tela, passo a passo e quanto custa · sessão {sessao || '…'}
+                {mercado && <> · {mercado.modo_offline ? 'LLM desligado' : `LLM via ${mercado.provedor}`}</>}</p>
             </div>
             <nav className="abas">
               <button className={aba === 'protocolo' ? 'ativa' : ''} onClick={() => setAba('protocolo')}>Protocolo A2UI</button>

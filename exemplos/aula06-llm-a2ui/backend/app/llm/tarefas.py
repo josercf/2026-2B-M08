@@ -91,13 +91,13 @@ def _pedido_offline(texto: str, universo: list[str]) -> Pedido:
     else:
         intencao = "fora_do_escopo"
     resumo = {
-        "montar_carteira": "Entendi o pedido e preenchi o formulário com o que consegui identificar.",
+        "montar_carteira": "Entendi.",
         "comparar_perfis": "Vou comparar as carteiras dos três perfis.",
         "pergunta_livre": "Vou montar um painel para responder.",
         "fora_do_escopo": "O simulador monta e explica carteiras; não faz recomendação individual nem previsão.",
     }[intencao]
     return Pedido(intencao=intencao, perfil=perfil, valor_investido=valor, horizonte_anos=horizonte,
-                  ativos=ativos, ativos_nao_reconhecidos=[], resposta_curta=resumo + " (modo offline)")
+                  ativos=ativos, ativos_nao_reconhecidos=[], resposta_curta=resumo)  # o modo offline aparece nos bastidores, não na fala
 
 
 # ---------------------------------------------------------------- 2. interpretar a carteira
@@ -255,7 +255,7 @@ def painel_por_regras(pergunta: str = "") -> Painel:
         titulo, rotulo, caminho = "Onde está o peso da carteira", "Peso por ativo", "/carteira/barras_pesos"
         nota = {"@path": "/carteira/frase_concentracao"}
     return Painel.model_validate({
-        "titulo_da_resposta": f"{titulo} (painel por regras, sem LLM)",
+        "titulo_da_resposta": f"{titulo}: montei o painel ao lado.",  # a origem (regras) aparece nos bastidores
         "componentes": [
             {"id": "root", "component": "Card", "child": "col"},
             {"id": "col", "component": "Column", "children": ["t", "barras", "div", "nota"]},

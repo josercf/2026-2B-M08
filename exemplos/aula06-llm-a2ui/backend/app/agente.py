@@ -178,12 +178,9 @@ def iniciar(sessao_id: str | None) -> Resposta:
     universo = carregar_precos().tickers
     _abrir(resp, s, telas.tela_perfil(universo, EMPRESAS))
     resp.passos.append(Passo("A2UI", "createSurface", "formulário de perfil (molde do servidor)"))
-    resp.fala = ("Olá! Descreva o que você quer (ex.: \"sou moderado, tenho 50 mil, quero Itaú, Vale e WEG\") "
-                 "ou preencha o formulário.")
-    if obter_config().modo_offline:
-        resp.fala += " Rodando em modo offline (sem chave de API)."
-    else:
-        resp.fala += f" LLM via {obter_config().provedor}."
+    # A fala é para o cliente: nada de provedor ou modelo aqui (isso fica nos bastidores).
+    resp.fala = ("Olá! Me conte com suas palavras o que você quer investir. Por exemplo: "
+                 "\"sou moderado, tenho 50 mil para 5 anos e quero Itaú, Vale e WEG\".")
     return resp
 
 
@@ -218,7 +215,8 @@ def mensagem(sessao_id: str, texto: str) -> Resposta:
                 resp.mensagens.append(atualizar_dados("perfil", valor, caminho))
         resp.passos.append(Passo("A2UI", "updateDataModel",
                                  f"{len(resp.mensagens)} campos do formulário preenchidos pelo agente"))
-        resp.fala += " Confira o formulário e clique em Calcular minha carteira."
+        resp.fala = ("Preenchi o formulário ao lado com o que entendi. Confira, ajuste se precisar e clique em "
+                     "Calcular minha carteira." + resp.fala[len(pedido.resposta_curta):])
 
     elif pedido.intencao == "comparar_perfis":
         ativos = pedido.ativos if len(pedido.ativos) >= 2 else (s.resultado.ativos if s.resultado else
