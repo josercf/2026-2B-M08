@@ -33,21 +33,21 @@ def tela_perfil(universo: list[str], empresas: dict[str, str]) -> list[dict]:
     componentes = [
         cartao("root", "form"),
         coluna("form", ["titulo", "sub", "perfil", "ativos", "horizonte", "valor", "enviar"]),
-        texto("titulo", "## Monte sua carteira"),
-        texto("sub", "Preencha à mão ou descreva no chat. O agente preenche este formulário para você.",
+        texto("titulo", "## Qual é o seu objetivo?"),
+        texto("sub", "Descreva no campo acima com suas palavras ou ajuste aqui. Você confere tudo antes de calcular.",
               "caption"),
-        {"id": "perfil", "component": "ChoicePicker", "label": "Perfil de risco",
+        {"id": "perfil", "component": "ChoicePicker", "label": "Quanto risco você aceita?",
          "variant": "mutuallyExclusive", "displayStyle": "chips",
          "options": [{"label": p.capitalize(), "value": p} for p in PERFIS], "value": ligar("/perfil")},
-        {"id": "ativos", "component": "ChoicePicker", "label": "Ativos (escolha pelo menos 2)",
+        {"id": "ativos", "component": "ChoicePicker", "label": "Em quais ativos quer investir? (pelo menos 2)",
          "variant": "multipleSelection", "displayStyle": "chips",
          "options": [{"label": f"{t} · {empresas.get(t, t)}", "value": t} for t in universo],
          "value": ligar("/ativos")},
-        {"id": "horizonte", "component": "Slider", "label": "Horizonte (anos)", "min": 1, "max": 20,
+        {"id": "horizonte", "component": "Slider", "label": "Por quantos anos pretende deixar o dinheiro?", "min": 1, "max": 20,
          "steps": 19, "value": ligar("/horizonte_anos")},
-        {"id": "valor", "component": "TextField", "label": "Valor a investir (R$)", "variant": "number",
+        {"id": "valor", "component": "TextField", "label": "Quanto quer investir (R$)", "variant": "number",
          "value": ligar("/valor")},
-        texto("enviar_rotulo", "Otimizar carteira"),
+        texto("enviar_rotulo", "Calcular minha carteira"),
         botao_evento(
             "enviar", "enviar_rotulo", "otimizar_carteira", variante="primary",
             mensagem="Otimizar a carteira com os dados do formulário",
@@ -69,7 +69,7 @@ def dados_resultado(res: ResultadoOtimizacao, perfil: str, valor: float, interpr
     top2 = sum(p for _, p in pesos[:2])
     return {
         "perfil": perfil,
-        "titulo": f"## Carteira {NOME_PERFIL[perfil]}: {c.nome}",
+        "titulo": f"## Sua carteira {NOME_PERFIL[perfil]}\n{c.nome}, calculada com dados históricos",
         "carteira": {
             "nome": c.nome,
             "retorno_txt": pct(c.retorno) + " a.a.",
@@ -108,30 +108,36 @@ def _kpi(id_: str, rotulo: str, caminho: str) -> list[dict]:
 
 
 def tela_resultado(dados: dict) -> list[dict]:
+    """Divulgação progressiva: indicadores e ações à vista; explicação, gráfico e premissas em abas."""
     componentes = [
-        coluna("root", ["cab", "kpis", "graficos", "interp", "acoes", "rodape"]),
+        coluna("root", ["cab", "kpis", "abas", "acoes_rotulo", "acoes"]),
         texto("cab", ligar("/titulo")),
         linha("kpis", ["k_ret", "k_vol", "k_sharpe", "k_cdi"], justify="spaceBetween"),
-        *_kpi("k_ret", "Retorno histórico", "/carteira/retorno_txt"),
-        *_kpi("k_vol", "Volatilidade", "/carteira/vol_txt"),
-        *_kpi("k_sharpe", "Índice de Sharpe", "/carteira/sharpe_txt"),
-        *_kpi("k_cdi", "CDI (livre de risco)", "/carteira/cdi_txt"),
+        *_kpi("k_ret", "Retorno histórico ao ano", "/carteira/retorno_txt"),
+        *_kpi("k_vol", "Oscilação típica em um ano", "/carteira/vol_txt"),
+        *_kpi("k_sharpe", "Retorno por unidade de risco", "/carteira/sharpe_txt"),
+        *_kpi("k_cdi", "CDI no mesmo período", "/carteira/cdi_txt"),
+        {"id": "abas", "component": "Tabs", "tabs": [
+            {"title": "O que isso significa", "child": "interp_txt"},
+            {"title": "Gráfico e pesos", "child": "graficos"},
+            {"title": "Como foi calculado", "child": "rodape"},
+        ]},
+        texto("interp_txt", ligar("/interpretacao_md")),
         linha("graficos", ["fronteira", "pesos"]),
         {"id": "fronteira", "component": "FronteiraEficiente", "titulo": "Fronteira eficiente",
          "fronteira": ligar("/grafico/fronteira"), "nuvem": ligar("/grafico/nuvem"),
          "destaques": ligar("/grafico/destaques"), "selecionada": ligar("/grafico/selecionada"),
          "weight": 3},
-        {"id": "pesos", "component": "BarrasPesos", "titulo": "Pesos da carteira",
+        {"id": "pesos", "component": "BarrasPesos", "titulo": "Quanto vai em cada ativo",
          "itens": ligar("/carteira/barras_pesos"), "weight": 2},
-        cartao("interp", "interp_txt"),
-        texto("interp_txt", ligar("/interpretacao_md")),
+        texto("rodape", ligar("/rodape")),
+        texto("acoes_rotulo", "Quer comparar com outro perfil?", "caption"),
         linha("acoes", ["b_cons", "b_mod", "b_arr", "b_csv"]),
-        *_botao_perfil("b_cons", "Ver conservadora", "conservador"),
-        *_botao_perfil("b_mod", "Ver moderada", "moderado"),
-        *_botao_perfil("b_arr", "Ver arrojada", "arrojado"),
-        texto("b_csv_r", "Baixar CSV"),
+        *_botao_perfil("b_cons", "Mais conservadora", "conservador"),
+        *_botao_perfil("b_mod", "Moderada", "moderado"),
+        *_botao_perfil("b_arr", "Mais arrojada", "arrojado"),
+        texto("b_csv_r", "Baixar planilha (CSV)"),
         botao_local("b_csv", "b_csv_r", "openUrl", {"url": ligar("/links/csv")}),
-        texto("rodape", ligar("/rodape"), "caption"),
     ]
     return [criar_superficie("resultado", componentes, dados)]
 

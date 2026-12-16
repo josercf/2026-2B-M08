@@ -1,44 +1,57 @@
-import {useCallback, useEffect, useRef, useState, type FormEvent} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState, type FormEvent} from 'react';
 import {A2uiSurface, MarkdownContext, type ReactCatalogComponent} from '@a2ui/react';
 import {MessageProcessor, type ActionPayload, type SurfaceModel} from '@a2ui/web_core/v1_0';
 import {renderMarkdown} from '@a2ui/markdown-it';
 import {catalogo} from './a2ui/catalogo';
 import {api, type Chamada, type Passo, type RespostaAgente} from './api';
-import logo from '../../../../assets/img/inteli-logo-negativa.svg';
+import logo from '../../../../assets/img/inteli-logo-positiva.svg';
 
 type Fala = {autor: 'voce' | 'agente'; texto: string};
 type Registro = {id: number; direcao: 'agente → tela' | 'tela → agente' | 'erro'; tipo: string; json: unknown};
+type Etapa = 'objetivo' | 'carteira' | 'explorar';
 
-const EXEMPLOS = [
-  'Sou moderado, tenho 50 mil para 5 anos. Quero Itaú, Vale, Petrobras, WEG e o BOVA11.',
-  'Compare os três perfis',
-  'Qual o risco de cada ativo da carteira?',
-  'Devo comprar PETR4 amanhã?',
-];
-
-const ROTULOS: Record<string, string> = {
-  perfil: 'Formulário montado pelo agente',
-  resultado: 'Resultado da otimização',
-  comparacao: 'Comparação dos três perfis',
-  painel: 'Tela escrita pelo LLM (validada pelo catálogo)',
+// Progressive disclosure: as sugestões mudam conforme a etapa em que a pessoa está.
+const SUGESTOES: Record<Etapa, string[]> = {
+  objetivo: [
+    'Sou moderado, tenho 50 mil para 5 anos. Quero Itaú, Vale, Petrobras, WEG e o BOVA11.',
+    'Sou conservador, tenho 20 mil para 2 anos. Quero Itaú, Banco do Brasil, BOVA11 e IVVB11.',
+  ],
+  carteira: ['Qual o risco de cada ativo da carteira?', 'Compare os três perfis', 'Devo comprar PETR4 amanhã?'],
+  explorar: ['Qual o retorno de cada ativo?', 'Compare os três perfis', 'Onde está o peso da carteira?'],
 };
 
+const ETAPAS: {id: Etapa; titulo: string; descricao: string}[] = [
+  {id: 'objetivo', titulo: 'Conte seu objetivo', descricao: 'perfil, prazo, valor e ativos'},
+  {id: 'carteira', titulo: 'Veja a carteira', descricao: 'a combinação com melhor risco e retorno'},
+  {id: 'explorar', titulo: 'Explore', descricao: 'pergunte e compare'},
+];
+
+const ROTULOS: Record<string, {titulo: string; etapa: Etapa}> = {
+  perfil: {titulo: 'Seu objetivo', etapa: 'objetivo'},
+  resultado: {titulo: 'Sua carteira', etapa: 'carteira'},
+  comparacao: {titulo: 'Comparação dos três perfis', etapa: 'explorar'},
+  painel: {titulo: 'Resposta do agente', etapa: 'explorar'},
+};
+
+const rotuloDa = (id: string) => ROTULOS[id.replace(/_\d+$/, '')] ?? {titulo: 'Tela', etapa: 'explorar' as Etapa};
 const tipoDaMensagem = (m: Record<string, unknown>) => Object.keys(m).find(k => k !== 'version') ?? '?';
 
 export function App() {
   const [sessao, setSessao] = useState('');
   const [superficies, setSuperficies] = useState<SurfaceModel<ReactCatalogComponent>[]>([]);
+  const [aberta, setAberta] = useState<string | null>(null);
   const [conversa, setConversa] = useState<Fala[]>([]);
+  const [verConversa, setVerConversa] = useState(false);
   const [registros, setRegistros] = useState<Registro[]>([]);
   const [passos, setPassos] = useState<Passo[]>([]);
   const [custos, setCustos] = useState<{total_usd: number; chamadas: number; registros: Chamada[]; teto_usd: number} | null>(null);
   const [precos, setPrecos] = useState<{modelos: {modelo: string; entrada_por_milhao: number; saida_por_milhao: number; custo_de_1_interpretacao: number}[]} | null>(null);
   const [mercado, setMercado] = useState<{descricao: string; modo_offline: boolean; provedor: string} | null>(null);
+  const [bastidores, setBastidores] = useState(false);
   const [aba, setAba] = useState<'protocolo' | 'passos' | 'custos'>('protocolo');
   const [texto, setTexto] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const contador = useRef(0);
-  const caixaDasFalas = useRef<HTMLDivElement>(null);
   const sessaoRef = useRef('');
   const enviarAcaoRef = useRef<(a: ActionPayload) => void>(() => {});
 
@@ -47,7 +60,7 @@ export function App() {
   }, []);
 
   // O processador recebe as mensagens A2UI e mantém o estado das telas.
-  // O segundo argumento é o "ouvinte de ações": todo clique em botão com action.event chega aqui.
+  // O segundo argumento é o ouvinte de ações: todo clique em botão com action.event chega aqui.
   const [processador] = useState(
     () => new MessageProcessor<ReactCatalogComponent>([catalogo as never], acao => enviarAcaoRef.current(acao), {
       errorHandler: erro => registrar('erro', 'error', erro),
@@ -57,9 +70,9 @@ export function App() {
 
   useEffect(() => {
     const atualizar = () => setSuperficies(Array.from(processador.model.surfacesMap.values()));
-    const a = processador.onSurfaceCreated(atualizar);
-    const b = processador.onSurfaceDeleted(atualizar);
-    return () => { a.unsubscribe(); b.unsubscribe(); };
+    const criada = processador.onSurfaceCreated(s => { atualizar(); setAberta(s.id); });
+    const apagada = processador.onSurfaceDeleted(atualizar);
+    return () => { criada.unsubscribe(); apagada.unsubscribe(); };
   }, [processador]);
 
   const aplicar = useCallback(async (resp: RespostaAgente) => {
@@ -78,7 +91,7 @@ export function App() {
   const executar = useCallback(async (tarefa: () => Promise<RespostaAgente>) => {
     setOcupado(true);
     try { await aplicar(await tarefa()); }
-    catch (e) { setConversa(c => [...c, {autor: 'agente', texto: `Erro: ${(e as Error).message}`}]); }
+    catch (e) { setConversa(c => [...c, {autor: 'agente', texto: `Algo deu errado: ${(e as Error).message}`}]); }
     finally { setOcupado(false); }
   }, [aplicar]);
 
@@ -89,11 +102,6 @@ export function App() {
     setConversa(c => [...c, {autor: 'voce', texto: legenda}]);
     executar(() => api.acao(sessaoRef.current, envelope));
   };
-
-  useEffect(() => {
-    const caixa = caixaDasFalas.current;
-    if (caixa) caixa.scrollTop = caixa.scrollHeight;
-  }, [conversa, ocupado]);
 
   const iniciou = useRef(false);
   useEffect(() => {
@@ -113,6 +121,17 @@ export function App() {
     executar(() => api.mensagem(sessaoRef.current, t));
   };
 
+  const etapa: Etapa = useMemo(() => {
+    const ids = superficies.map(s => rotuloDa(s.id).etapa);
+    if (ids.includes('explorar')) return 'explorar';
+    if (ids.includes('carteira')) return 'carteira';
+    return 'objetivo';
+  }, [superficies]);
+  const indiceEtapa = ETAPAS.findIndex(x => x.id === etapa);
+
+  const ultimaFala = [...conversa].reverse().find(f => f.autor === 'agente');
+  const recentes = superficies.slice().reverse();
+
   return (
     <MarkdownContext.Provider value={renderMarkdown}>
       <header className="topo">
@@ -121,121 +140,151 @@ export function App() {
           <span className="marca-divisor" />
           <div>
             <h1>Simulador de Carteiras</h1>
-            <p>Markowitz em Python · interpretação com LLM · telas desenhadas pelo agente com A2UI</p>
+            <p>Monte uma carteira com o agente e entenda o risco antes de investir</p>
           </div>
         </div>
-        <div className="selos">
-          {mercado && <span className="selo ok" title={mercado.descricao}>dados do acervo</span>}
-          {mercado && <span className={mercado.modo_offline ? 'selo alerta' : 'selo ok'}>
-            {mercado.modo_offline ? 'LLM offline' : `LLM via ${mercado.provedor}`}</span>}
-          {custos && <span className="selo">gasto: US$ {custos.total_usd.toFixed(5)}</span>}
-          <span className="selo">sessão {sessao || '...'}</span>
+        <div className="topo-acoes">
+          {mercado && (
+            <span className={mercado.modo_offline ? 'estado alerta' : 'estado ok'} title={mercado.descricao}>
+              <i />{mercado.modo_offline ? 'Agente em modo offline' : `Agente conectado (${mercado.provedor})`}
+            </span>
+          )}
+          <button className={bastidores ? 'alternar ativo' : 'alternar'} onClick={() => setBastidores(b => !b)}
+                  aria-pressed={bastidores}>
+            {bastidores ? 'Ocultar bastidores' : 'Ver bastidores'}
+          </button>
         </div>
       </header>
 
-      <main className="grade-principal">
+      <main className={bastidores ? 'grade-principal com-bastidores' : 'grade-principal'}>
         <section className="palco">
-          <div>
-          <p className="rotulo-secao">Conversa com o agente</p>
-          <div className="chat">
-            <div className="falas" ref={caixaDasFalas}>
-              {conversa.map((f, i) => <p key={i} className={`fala ${f.autor}`}>{f.texto}</p>)}
-              {ocupado && <p className="fala agente pensando">pensando…</p>}
+          <ol className="etapas" aria-label="Etapas">
+            {ETAPAS.map((e, i) => (
+              <li key={e.id} className={i < indiceEtapa ? 'feita' : i === indiceEtapa ? 'atual' : ''}>
+                <span className="etapa-num">{i < indiceEtapa ? '' : i + 1}</span>
+                <span><b>{e.titulo}</b><small>{e.descricao}</small></span>
+              </li>
+            ))}
+          </ol>
+
+          <div className="assistente">
+            <div className="assistente-fala">
+              <span className="assistente-avatar" aria-hidden="true">A</span>
+              <p>{ocupado ? 'Estou trabalhando nisso…' : ultimaFala?.texto ?? 'Carregando…'}</p>
             </div>
             <form onSubmit={enviarTexto} className="entrada">
-              <input value={texto} onChange={e => setTexto(e.target.value)} placeholder="Escreva para o agente…" disabled={ocupado} />
-              <button disabled={ocupado}>Enviar</button>
+              <input value={texto} onChange={e => setTexto(e.target.value)} disabled={ocupado}
+                     placeholder="Descreva o que você quer, com suas palavras" aria-label="Mensagem para o agente" />
+              <button disabled={ocupado || !texto.trim()}>Enviar</button>
             </form>
-            <div className="exemplos">
-              {EXEMPLOS.map(x => <button key={x} onClick={() => enviarTexto(undefined, x)} disabled={ocupado}>{x}</button>)}
+            <div className="sugestoes">
+              <span>Experimente:</span>
+              {SUGESTOES[etapa].map(x => (
+                <button key={x} onClick={() => enviarTexto(undefined, x)} disabled={ocupado}>{x}</button>
+              ))}
             </div>
+            {conversa.length > 1 && (
+              <details className="historico" open={verConversa} onToggle={e => setVerConversa((e.target as HTMLDetailsElement).open)}>
+                <summary>Ver conversa completa ({conversa.length} mensagens)</summary>
+                <div className="falas">
+                  {conversa.map((f, i) => <p key={i} className={`fala ${f.autor}`}>{f.texto}</p>)}
+                </div>
+              </details>
+            )}
           </div>
-          </div>
-          <p className="rotulo-secao">Telas geradas pelo agente</p>
-          {superficies.length === 0 && <div className="vazio">Aguardando a primeira tela do agente…</div>}
-          {superficies.slice().reverse().map(s => (
-            <div className="superficie" key={s.id}>
-              <div className="superficie-cabecalho">
-                <span>{ROTULOS[s.id.replace(/_\d+$/, '')] ?? 'Tela'}</span>
-                <span>surfaceId <code>{s.id}</code></span>
-              </div>
-              <div className="superficie-corpo"><A2uiSurface surface={s} /></div>
-            </div>
-          ))}
+
+          {ocupado && <div className="carregando" role="status"><span /><span /><span /> O agente está montando a próxima tela</div>}
+          {!ocupado && superficies.length === 0 && <div className="vazio">A primeira tela aparece aqui em instantes.</div>}
+
+          {recentes.map(s => {
+            const r = rotuloDa(s.id);
+            const estaAberta = aberta === s.id;
+            return (
+              <article key={s.id} className={estaAberta ? 'superficie aberta' : 'superficie recolhida'}>
+                <button className="superficie-cabecalho" onClick={() => setAberta(estaAberta ? null : s.id)} aria-expanded={estaAberta}>
+                  <span className="superficie-titulo">{r.titulo}</span>
+                  {bastidores && <code>surfaceId: {s.id}</code>}
+                  <span className="superficie-acao">{estaAberta ? 'Recolher' : 'Abrir'}</span>
+                </button>
+                <div className="superficie-corpo" hidden={!estaAberta}><A2uiSurface surface={s} /></div>
+              </article>
+            );
+          })}
+
+          <p className="rodape">Simulação educacional com dados históricos do acervo. Não é recomendação de investimento.</p>
         </section>
 
-        <aside className="bastidores">
-          <div className="bastidores-titulo">
-            <h2>Bastidores</h2>
-            <p>O que trafega entre o agente e a tela, passo a passo e quanto custa</p>
-          </div>
-          <nav className="abas">
-            <button className={aba === 'protocolo' ? 'ativa' : ''} onClick={() => setAba('protocolo')}>Protocolo A2UI</button>
-            <button className={aba === 'passos' ? 'ativa' : ''} onClick={() => setAba('passos')}>Passo a passo</button>
-            <button className={aba === 'custos' ? 'ativa' : ''} onClick={() => setAba('custos')}>Custos</button>
-          </nav>
-
-          <div className="painel-aba">
-          {aba === 'protocolo' && (
-            <ol className="log">
-              {registros.map(r => (
-                <li key={r.id} className={r.direcao === 'tela → agente' ? 'sobe' : r.direcao === 'erro' ? 'erro' : 'desce'}>
-                  <details>
-                    <summary><span className="direcao">{r.direcao}</span><code>{r.tipo}</code> {resumo(r.json)}</summary>
-                    <pre>{JSON.stringify(r.json, null, 2)}</pre>
-                  </details>
-                </li>
-              ))}
-            </ol>
-          )}
-
-          {aba === 'passos' && (
-            <ol className="passos">
-              {passos.map((p, i) => (
-                <li key={i}><span className={`quem ${p.quem}`}>{p.quem}</span> <b>{p.etapa}</b>
-                  {p.ms > 0 && <span className="ms"> {p.ms} ms</span>}<div className="detalhe">{p.detalhe}</div></li>
-              ))}
-            </ol>
-          )}
-
-          {aba === 'custos' && (
-            <div className="custos">
-              {custos && (
-                <div className="custos-total">
-                  <div><span>Gasto</span><b>US$ {custos.total_usd.toFixed(5)}</b></div>
-                  <div><span>Chamadas</span><b>{custos.chamadas}</b></div>
-                  <div><span>Teto</span><b>US$ {custos.teto_usd.toFixed(2)}</b></div>
+        {bastidores && (
+          <aside className="bastidores" aria-label="Bastidores">
+            <div className="bastidores-titulo">
+              <h2>Bastidores</h2>
+              <p>O que trafega entre o agente e a tela, passo a passo e quanto custa · sessão {sessao || '…'}</p>
+            </div>
+            <nav className="abas">
+              <button className={aba === 'protocolo' ? 'ativa' : ''} onClick={() => setAba('protocolo')}>Protocolo A2UI</button>
+              <button className={aba === 'passos' ? 'ativa' : ''} onClick={() => setAba('passos')}>Passo a passo</button>
+              <button className={aba === 'custos' ? 'ativa' : ''} onClick={() => setAba('custos')}>Custos</button>
+            </nav>
+            <div className="painel-aba">
+              {aba === 'protocolo' && (
+                <ol className="log">
+                  {registros.map(r => (
+                    <li key={r.id} className={r.direcao === 'tela → agente' ? 'sobe' : r.direcao === 'erro' ? 'erro' : 'desce'}>
+                      <details>
+                        <summary><span className="direcao">{r.direcao}</span><code>{r.tipo}</code> {resumo(r.json)}</summary>
+                        <pre>{JSON.stringify(r.json, null, 2)}</pre>
+                      </details>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {aba === 'passos' && (
+                <ol className="passos">
+                  {passos.map((p, i) => (
+                    <li key={i}><span className={`quem ${p.quem}`}>{p.quem}</span> <b>{p.etapa}</b>
+                      {p.ms > 0 && <span className="ms"> {p.ms} ms</span>}<div className="detalhe">{p.detalhe}</div></li>
+                  ))}
+                </ol>
+              )}
+              {aba === 'custos' && (
+                <div className="custos">
+                  {custos && (
+                    <div className="custos-total">
+                      <div><span>Gasto</span><b>US$ {custos.total_usd.toFixed(5)}</b></div>
+                      <div><span>Chamadas</span><b>{custos.chamadas}</b></div>
+                      <div><span>Teto</span><b>US$ {custos.teto_usd.toFixed(2)}</b></div>
+                    </div>
+                  )}
+                  <table>
+                    <thead><tr><th>tarefa</th><th>modelo</th><th>tokens</th><th>US$</th><th>ms</th></tr></thead>
+                    <tbody>
+                      {custos?.registros.slice().reverse().map((c, i) => (
+                        <tr key={i} className={c.cache ? 'cache' : ''}>
+                          <td>{c.tarefa}{c.tentativas > 1 && <small> ({c.tentativas} tentativas)</small>}</td>
+                          <td>{c.cache ? 'cache' : c.modelo}</td>
+                          <td>{c.tokens_entrada + c.tokens_saida}</td>
+                          <td>{c.custo_usd.toFixed(5)}</td>
+                          <td>{c.latencia_ms}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <h4>Quanto custaria 1 interpretação (2.000 tokens de entrada + 800 de saída)</h4>
+                  <table>
+                    <thead><tr><th>modelo</th><th>US$/1M entrada</th><th>US$/1M saída</th><th>1 chamada</th><th>4.000 chamadas</th></tr></thead>
+                    <tbody>
+                      {precos?.modelos.map(m => (
+                        <tr key={m.modelo}><td>{m.modelo}</td><td>{m.entrada_por_milhao}</td><td>{m.saida_por_milhao}</td>
+                          <td>{m.custo_de_1_interpretacao.toFixed(5)}</td><td>{(m.custo_de_1_interpretacao * 4000).toFixed(2)}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="nota">Preços lidos ao vivo da API pública da OpenRouter. 4.000 chamadas = estimativa da turma inteira no case de créditos.</p>
                 </div>
               )}
-              <table>
-                <thead><tr><th>tarefa</th><th>modelo</th><th>tokens</th><th>US$</th><th>ms</th></tr></thead>
-                <tbody>
-                  {custos?.registros.slice().reverse().map((c, i) => (
-                    <tr key={i} className={c.cache ? 'cache' : ''}>
-                      <td>{c.tarefa}{c.tentativas > 1 && <small> ({c.tentativas} tentativas)</small>}</td>
-                      <td>{c.cache ? 'cache' : c.modelo}</td>
-                      <td>{c.tokens_entrada + c.tokens_saida}</td>
-                      <td>{c.custo_usd.toFixed(5)}</td>
-                      <td>{c.latencia_ms}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <h4>Quanto custaria 1 interpretação (2.000 tokens de entrada + 800 de saída)</h4>
-              <table>
-                <thead><tr><th>modelo</th><th>US$/1M entrada</th><th>US$/1M saída</th><th>1 chamada</th><th>4.000 chamadas</th></tr></thead>
-                <tbody>
-                  {precos?.modelos.map(m => (
-                    <tr key={m.modelo}><td>{m.modelo}</td><td>{m.entrada_por_milhao}</td><td>{m.saida_por_milhao}</td>
-                      <td>{m.custo_de_1_interpretacao.toFixed(5)}</td><td>{(m.custo_de_1_interpretacao * 4000).toFixed(2)}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="nota">Preços lidos ao vivo da API pública da OpenRouter. 4.000 chamadas = estimativa da turma inteira no case de créditos.</p>
             </div>
-          )}
-          </div>
-        </aside>
+          </aside>
+        )}
       </main>
     </MarkdownContext.Provider>
   );

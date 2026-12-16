@@ -1,12 +1,15 @@
 /* Estilo da demo. Só tokens de assets/css/inteli-brand.css, importado em main.tsx:
    nenhuma cor literal, nenhuma família tipográfica declarada aqui e canto reto em tudo (GRA-01).
-   As variáveis --a2ui-* vestem os componentes do catálogo básico do A2UI com a marca. */
+
+   Paleta da interface do cliente: fundo claro, cartões brancos, roxo no texto e na estrutura,
+   verde para etapa concluída e coral só em elemento acionável (COR-04). O roxo escuro fica
+   para os bastidores, que são a visão de quem ensina e aparecem só quando pedidos. */
 
 :root {
-  --a2ui-color-primary: var(--seg-primaria);
-  --a2ui-color-primary-hover: var(--inteli-coral);
+  --a2ui-color-primary: var(--inteli-coral);
+  --a2ui-color-primary-hover: var(--seg-primaria);
   --a2ui-color-primary-dark: var(--seg-primaria);
-  --a2ui-color-primary-light: var(--inteli-cinza-claro);
+  --a2ui-color-primary-light: var(--seg-superficie);
   --a2ui-color-on-primary: var(--inteli-branco);
   --a2ui-color-secondary: var(--inteli-verde);
   --a2ui-color-surface: var(--seg-base);
@@ -23,15 +26,16 @@
   --a2ui-card-box-shadow: none;
   --a2ui-card-background: var(--seg-base);
   --a2ui-card-border: 1px solid var(--seg-borda);
-  --a2ui-card-padding: 14px 16px;
+  --a2ui-card-padding: 16px 18px;
   --a2ui-button-border-radius: 0;
   --a2ui-button-box-shadow: none;
-  --a2ui-button-font-weight: 600;
-  --a2ui-button-padding: 10px 16px;
+  --a2ui-button-font-weight: 700;
+  --a2ui-button-padding: 12px 20px;
   --a2ui-choicepicker-chip-border-radius: 0;
   --a2ui-choicepicker-chip-background-selected: var(--seg-primaria);
   --a2ui-choicepicker-chip-font-weight: 600;
-  --a2ui-choicepicker-label-font-weight: 600;
+  --a2ui-choicepicker-chip-padding: 8px 12px;
+  --a2ui-choicepicker-label-font-weight: 700;
   --a2ui-textfield-border-radius: 0;
   --a2ui-textfield-color-border-focus: var(--inteli-coral);
   --a2ui-slider-thumb-color: var(--inteli-coral);
@@ -40,89 +44,126 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--seg-superficie); color: var(--seg-texto); }
+button { font: inherit; }
 
 /* ---------------------------------------------------------------- topo */
 .topo {
-  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
-  padding: 14px 24px; background: var(--inteli-roxo); color: var(--inteli-branco);
-  position: sticky; top: 0; z-index: 5; flex-wrap: wrap;
-  border-bottom: 4px solid var(--inteli-coral);
+  display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 14px 32px; background: var(--seg-base); border-bottom: 1px solid var(--seg-borda);
+  position: sticky; top: 0; z-index: 5;
 }
 .marca { display: flex; align-items: center; gap: 18px; }
-.marca img { height: 30px; }
-.marca-divisor { width: 1px; align-self: stretch; background: var(--inteli-cinza-escuro); }
-.marca h1 { margin: 0; font-size: 22px; line-height: 1.1; color: var(--inteli-branco); }
-.marca p { margin: 2px 0 0; font-size: 13px; font-weight: 300; color: var(--inteli-cinza-medio); }
-.selos { display: flex; gap: 6px; flex-wrap: wrap; }
-.selo { font-size: 12px; font-weight: 600; padding: 5px 10px; border: 1px solid var(--inteli-cinza-escuro); color: var(--inteli-cinza-claro); }
-.selo.ok { background: var(--inteli-verde); color: var(--inteli-roxo); border-color: var(--inteli-verde); }
-.selo.alerta { background: var(--inteli-coral); color: var(--inteli-branco); border-color: var(--inteli-coral); }
+.marca img { height: 32px; }
+.marca-divisor { width: 1px; align-self: stretch; background: var(--seg-borda); }
+.marca h1 { margin: 0; font-size: 22px; line-height: 1.1; }
+.marca p { margin: 3px 0 0; font-size: 14px; font-weight: 300; }
+.topo-acoes { display: flex; align-items: center; gap: 14px; }
+.estado { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.estado i { width: 10px; height: 10px; background: var(--inteli-cinza-escuro); }
+.estado.ok i { background: var(--inteli-verde); }
+.alternar {
+  background: var(--seg-base); color: var(--seg-texto); border: 1px solid var(--seg-primaria);
+  padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.alternar:hover, .alternar.ativo { background: var(--seg-primaria); color: var(--inteli-branco); }
 
 /* ---------------------------------------------------------------- grade */
-.grade-principal { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(340px, 1fr); gap: 20px; padding: 20px 24px; }
-@media (max-width: 1100px) { .grade-principal { grid-template-columns: 1fr; } }
+.grade-principal { padding: 24px 32px 48px; }
+.grade-principal .palco { max-width: 980px; margin: 0 auto; }
+.grade-principal.com-bastidores { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(360px, 1fr); gap: 24px; }
+.grade-principal.com-bastidores .palco { max-width: none; margin: 0; }
+@media (max-width: 1100px) { .grade-principal.com-bastidores { grid-template-columns: 1fr; } }
 .palco { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
-.rotulo-secao {
-  margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
-  color: var(--inteli-cinza-escuro); display: flex; align-items: center; gap: 8px;
+/* ---------------------------------------------------------------- etapas */
+.etapas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.etapas li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--seg-base); border: 1px solid var(--seg-borda); }
+.etapas b { display: block; font-size: 15px; }
+.etapas small { display: block; font-size: 12px; font-weight: 300; margin-top: 2px; }
+.etapa-num {
+  flex: none; width: 30px; height: 30px; display: grid; place-items: center; font-weight: 700;
+  border: 2px solid var(--seg-borda); color: var(--seg-texto);
 }
-.rotulo-secao::before { content: ""; width: 18px; height: 3px; background: var(--inteli-coral); }
+.etapas li.atual { border-color: var(--seg-primaria); box-shadow: inset 0 -3px 0 var(--seg-primaria); }
+.etapas li.atual .etapa-num { background: var(--seg-primaria); border-color: var(--seg-primaria); color: var(--inteli-branco); }
+.etapas li.feita .etapa-num { background: var(--inteli-verde); border-color: var(--inteli-verde); }
+.etapas li.feita .etapa-num::after {
+  content: ""; width: 7px; height: 13px; border: solid var(--seg-primaria); border-width: 0 3px 3px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
 
-/* ---------------------------------------------------------------- conversa */
-.chat { background: var(--seg-base); border: 1px solid var(--seg-borda); border-top: 4px solid var(--seg-primaria); padding: 16px; }
-.falas { display: flex; flex-direction: column; gap: 8px; max-height: 230px; overflow: auto; margin-bottom: 12px; padding-right: 4px; }
-.fala { margin: 0; padding: 9px 12px; max-width: 82%; font-size: 15px; font-weight: 300; line-height: 1.4; }
-.fala::before { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 2px; }
-.fala.voce { align-self: flex-end; background: var(--seg-primaria); color: var(--inteli-branco); }
-.fala.voce::before { content: "Você"; color: var(--inteli-verde); }
-.fala.agente { align-self: flex-start; background: var(--seg-superficie); border-left: 3px solid var(--inteli-coral); }
-.fala.agente::before { content: "Agente"; color: var(--inteli-coral); }
-.fala.pensando { font-style: italic; color: var(--seg-texto-suave); }
-.entrada { display: flex; gap: 8px; }
-.entrada input { flex: 1; padding: 12px 14px; border: 1px solid var(--seg-borda); font-size: 15px; background: var(--seg-base); color: var(--seg-texto); }
-.entrada input:focus { outline: 2px solid var(--inteli-coral); outline-offset: -1px; }
-.entrada button { background: var(--inteli-coral); color: var(--inteli-branco); border: 0; padding: 0 22px; font-weight: 700; cursor: pointer; }
-.exemplos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.exemplos button {
-  background: var(--seg-base); color: var(--seg-texto); border: 1px solid var(--seg-borda);
-  font-size: 13px; font-weight: 600; padding: 6px 10px; cursor: pointer; text-align: left;
+/* ---------------------------------------------------------------- assistente */
+.assistente { background: var(--seg-base); border: 1px solid var(--seg-borda); padding: 18px 20px; }
+.assistente-fala { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+.assistente-avatar {
+  flex: none; width: 34px; height: 34px; display: grid; place-items: center;
+  background: var(--seg-primaria); color: var(--inteli-branco); font-weight: 700;
 }
-.exemplos button:hover:not(:disabled) { border-color: var(--seg-primaria); background: var(--seg-superficie); }
-button:disabled { opacity: .5; cursor: default; }
+.assistente-fala p { margin: 5px 0 0; font-size: 16px; line-height: 1.45; font-weight: 300; }
+.entrada { display: flex; gap: 8px; }
+.entrada input {
+  flex: 1; padding: 13px 14px; border: 1px solid var(--seg-borda); font-size: 15px;
+  background: var(--seg-base); color: var(--seg-texto);
+}
+.entrada input:focus { outline: 2px solid var(--seg-primaria); outline-offset: -1px; }
+.entrada button { background: var(--inteli-coral); color: var(--inteli-branco); border: 0; padding: 0 24px; font-weight: 700; cursor: pointer; }
+.sugestoes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+.sugestoes > span { font-size: 13px; font-weight: 600; margin-right: 4px; }
+.sugestoes button {
+  background: var(--seg-superficie); color: var(--seg-texto); border: 1px solid transparent;
+  font-size: 13px; font-weight: 600; padding: 7px 11px; cursor: pointer; text-align: left;
+}
+.sugestoes button:hover:not(:disabled) { border-color: var(--inteli-coral); background: var(--seg-base); }
+button:disabled { opacity: .45; cursor: default; }
+.historico { margin-top: 14px; border-top: 1px solid var(--seg-borda); padding-top: 10px; }
+.historico summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.falas { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; max-height: 260px; overflow: auto; }
+.fala { margin: 0; padding: 8px 12px; max-width: 85%; font-size: 14px; font-weight: 300; line-height: 1.4; }
+.fala.voce { align-self: flex-end; background: var(--seg-primaria); color: var(--inteli-branco); }
+.fala.agente { align-self: flex-start; background: var(--seg-superficie); }
 
 /* ---------------------------------------------------------------- telas do agente */
-.superficie { background: var(--seg-base); border: 1px solid var(--seg-borda); border-top: 4px solid var(--inteli-verde); }
+.superficie { background: var(--seg-base); border: 1px solid var(--seg-borda); }
+.superficie.aberta { border-color: var(--seg-primaria); }
 .superficie-cabecalho {
-  display: flex; justify-content: space-between; align-items: center; padding: 8px 16px;
-  background: var(--seg-superficie); border-bottom: 1px solid var(--seg-borda);
-  font-size: 12px; font-weight: 600; color: var(--seg-texto);
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 20px;
+  background: var(--seg-base); border: 0; cursor: pointer; text-align: left; color: var(--seg-texto);
 }
-.superficie-cabecalho code { font-size: 12px; color: var(--inteli-coral); }
-.superficie-corpo { padding: 18px 20px; }
-.vazio { padding: 28px; text-align: center; color: var(--seg-texto-suave); font-weight: 300; border: 1px dashed var(--seg-borda); background: var(--seg-base); }
+.superficie.aberta .superficie-cabecalho { border-bottom: 1px solid var(--seg-borda); }
+.superficie-titulo { font-weight: 700; font-size: 16px; flex: 1; }
+.superficie-cabecalho code { font-size: 12px; }
+.superficie-acao { font-size: 13px; font-weight: 700; color: var(--inteli-coral); }
+.superficie-corpo { padding: 20px 22px; }
+.vazio, .carregando {
+  padding: 22px; text-align: center; font-weight: 300; background: var(--seg-base); border: 1px dashed var(--seg-borda);
+}
+.carregando { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.carregando span { width: 8px; height: 8px; background: var(--seg-primaria); animation: pulsar 1s infinite ease-in-out; }
+.carregando span:nth-child(2) { animation-delay: .15s; }
+.carregando span:nth-child(3) { animation-delay: .3s; margin-right: 8px; }
+@keyframes pulsar { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .carregando span { animation: none; } }
+.rodape { margin: 8px 0 0; font-size: 12px; font-weight: 300; text-align: center; }
 
-/* ---------------------------------------------------------------- bastidores */
+/* ---------------------------------------------------------------- bastidores (modo aula) */
 .bastidores {
   background: var(--inteli-roxo); color: var(--inteli-branco); padding: 0;
-  height: calc(100vh - 110px); position: sticky; top: 90px; overflow: auto;
-  border-top: 4px solid var(--inteli-coral);
+  height: calc(100vh - 110px); position: sticky; top: 86px; overflow: auto;
 }
-.bastidores-titulo { padding: 14px 16px 0; }
+.bastidores-titulo { padding: 16px 18px 0; }
 .bastidores-titulo h2 { margin: 0; font-size: 18px; color: var(--inteli-branco); }
-.bastidores-titulo p { margin: 2px 0 0; font-size: 12px; font-weight: 300; color: var(--inteli-cinza-medio); }
-.abas { display: flex; gap: 0; margin: 12px 0 0; border-bottom: 1px solid var(--inteli-cinza-escuro); padding: 0 16px; }
+.bastidores-titulo p { margin: 3px 0 0; font-size: 12px; font-weight: 300; color: var(--inteli-cinza-medio); }
+.abas { display: flex; margin: 12px 0 0; border-bottom: 1px solid var(--inteli-cinza-escuro); padding: 0 18px; }
 .abas button {
   background: transparent; color: var(--inteli-cinza-medio); border: 0; border-bottom: 3px solid transparent;
   padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
 }
-.abas button.ativa { color: var(--inteli-branco); border-bottom-color: var(--inteli-coral); }
-.painel-aba { padding: 12px 16px 16px; }
+.abas button.ativa { color: var(--inteli-branco); border-bottom-color: var(--inteli-verde); }
+.painel-aba { padding: 12px 18px 18px; }
 .log, .passos { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
-.log li { border-left: 3px solid var(--inteli-cinza-escuro); padding: 6px 10px; font-size: 13px; background: var(--seg-primaria); }
+.log li { border-left: 3px solid var(--inteli-cinza-escuro); padding: 6px 10px; font-size: 13px; }
 .log li.desce { border-color: var(--inteli-verde); }
 .log li.sobe { border-color: var(--inteli-coral); }
-.log li.erro { border-color: var(--inteli-coral); }
 .log summary { cursor: pointer; font-weight: 300; }
 .direcao { font-size: 11px; font-weight: 700; padding: 1px 6px; margin-right: 6px; }
 .desce .direcao { background: var(--inteli-verde); color: var(--inteli-roxo); }
@@ -143,28 +184,42 @@ button:disabled { opacity: .5; cursor: default; }
 .custos-total b { font-size: 20px; }
 .custos table { width: 100%; border-collapse: collapse; margin: 6px 0 14px; }
 .custos th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--inteli-cinza-medio); padding: 4px; border-bottom: 1px solid var(--inteli-cinza-escuro); }
-.custos td { padding: 5px 4px; border-bottom: 1px solid var(--seg-primaria); font-weight: 300; }
+.custos td { padding: 5px 4px; font-weight: 300; }
 .custos tr.cache td { color: var(--inteli-verde); }
 .custos h4 { margin: 14px 0 4px; font-size: 13px; }
 .nota { color: var(--inteli-cinza-medio); font-size: 12px; font-weight: 300; }
 
 /* ---------------------------------------------------------------- catálogo próprio */
 .grafico, .barras { margin: 0; width: 100%; }
-.grafico figcaption, .barras figcaption { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.grafico figcaption, .barras figcaption { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
 .grafico svg { width: 100%; height: auto; }
 .grafico .grade { stroke: var(--inteli-cinza-claro); }
-.grafico .eixo, .grafico .eixo-titulo { font-size: 12px; fill: var(--inteli-cinza-escuro); }
-.grafico .nuvem { fill: var(--inteli-cinza-medio); opacity: .6; }
+.grafico .eixo, .grafico .eixo-titulo { font-size: 12px; fill: var(--seg-texto); }
+.grafico .nuvem { fill: var(--inteli-cinza-medio); opacity: .7; }
 .grafico .fronteira { fill: none; stroke: var(--seg-primaria); stroke-width: 3; }
 .grafico .destaque { stroke: var(--inteli-branco); stroke-width: 2; }
 .grafico .rotulo { font-size: 13px; fill: var(--seg-texto); }
 .grafico .rotulo.sel { font-weight: 700; }
-.legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--inteli-cinza-escuro); }
+.legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; }
 .legenda i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 4px; }
 .l-nuvem { background: var(--inteli-cinza-medio); }
 .l-fronteira { background: var(--seg-primaria); }
 .barra { display: grid; grid-template-columns: minmax(56px, 40%) minmax(40px, 1fr) 56px; align-items: center; gap: 8px; font-size: 13px; margin: 6px 0; }
 .barra-trilho { position: relative; height: 14px; background: var(--seg-superficie); }
 .barra-valor { position: absolute; top: 0; bottom: 0; background: var(--seg-primaria); }
-.barra-valor.neg { background: var(--inteli-coral); }
+.barra-valor.neg { background: var(--inteli-cinza-escuro); }
 .barra-num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- ajustes nos componentes básicos do A2UI */
+.superficie-corpo .a2ui-text-caption em { font-style: normal; }
+.superficie-corpo .a2ui-text-caption { font-size: 13px; font-weight: 600; }
+/* indicador: rótulo pequeno em cima, número grande embaixo */
+a2ui-card a2ui-basic-text:has(.a2ui-text-caption) + a2ui-basic-text p {
+  margin: 4px 0 0; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.superficie-corpo .a2ui-button-default:hover,
+.superficie-corpo .a2ui-button-default:focus-visible { background: var(--seg-primaria); color: var(--inteli-branco); }
+.superficie-corpo .a2ui-button-default:hover .a2ui-text,
+.superficie-corpo .a2ui-button-default:focus-visible .a2ui-text { color: var(--inteli-branco); }
+.superficie-corpo .a2ui-button-borderless { color: var(--inteli-coral); text-decoration: underline; text-underline-offset: 4px; }
+.superficie-corpo .a2ui-tab-button { font-size: 16px; font-weight: 600; }

@@ -218,7 +218,7 @@ def mensagem(sessao_id: str, texto: str) -> Resposta:
                 resp.mensagens.append(atualizar_dados("perfil", valor, caminho))
         resp.passos.append(Passo("A2UI", "updateDataModel",
                                  f"{len(resp.mensagens)} campos do formulário preenchidos pelo agente"))
-        resp.fala += " Confira o formulário e clique em Otimizar carteira."
+        resp.fala += " Confira o formulário e clique em Calcular minha carteira."
 
     elif pedido.intencao == "comparar_perfis":
         ativos = pedido.ativos if len(pedido.ativos) >= 2 else (s.resultado.ativos if s.resultado else
