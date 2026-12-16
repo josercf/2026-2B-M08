@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from pathlib import Path
-from typing import Annotated, Literal, Union
+from typing import Optional, Annotated, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -31,9 +31,9 @@ def _prompt(nome: str, **campos) -> str:
 
 class Pedido(BaseModel):
     intencao: Literal["montar_carteira", "comparar_perfis", "pergunta_livre", "fora_do_escopo"]
-    perfil: Literal["conservador", "moderado", "arrojado"] | None
-    valor_investido: float | None
-    horizonte_anos: int | None
+    perfil: Optional[Literal["conservador", "moderado", "arrojado"]]
+    valor_investido: Optional[float]
+    horizonte_anos: Optional[int]
     ativos: list[str]
     ativos_nao_reconhecidos: list[str]
     resposta_curta: str = Field(max_length=300)

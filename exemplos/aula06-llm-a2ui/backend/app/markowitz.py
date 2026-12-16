@@ -4,6 +4,8 @@ Regra de ouro da aula: o modelo de linguagem interpreta e conversa; quem calcula
 é Python testado. Mesma entrada, mesma saída, sempre.
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 
 import numpy as np

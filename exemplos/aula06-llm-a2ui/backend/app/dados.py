@@ -9,6 +9,8 @@ Procura dados/ subindo a partir deste arquivo; a variável M08_DADOS aponta outr
 pasta. Sem pasta local, lê a URL bruta do repositório, a menos que M08_OFFLINE=1.
 """
 
+from __future__ import annotations
+
 import os
 from dataclasses import dataclass
 from functools import lru_cache

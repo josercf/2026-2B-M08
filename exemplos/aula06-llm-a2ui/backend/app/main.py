@@ -4,6 +4,8 @@ Rodar:  uvicorn app.main:app --reload --port 8000
 Docs:   http://localhost:8000/docs
 """
 
+from typing import Optional
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
@@ -62,7 +64,7 @@ def exportar_csv(chave: str):
 # ------------------------------------------------------------- agente (A2UI)
 
 class Inicio(BaseModel):
-    sessao: str | None = None
+    sessao: Optional[str] = None
 
 
 class MensagemChat(BaseModel):

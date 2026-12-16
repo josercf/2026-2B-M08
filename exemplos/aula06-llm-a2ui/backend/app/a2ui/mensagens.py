@@ -9,6 +9,8 @@ E o caminho de volta (renderer -> agente) é a mensagem `action`, disparada por 
 Especificação: https://a2ui.org/specification/v1.0-a2ui/
 """
 
+from __future__ import annotations
+
 VERSAO = "1.0"
 
 # Catálogo = lista de componentes que o agente PODE usar. O front registra este mesmo id.
