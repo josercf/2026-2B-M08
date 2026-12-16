@@ -1,0 +1,9 @@
+# segredos
+.env
+# python
+__pycache__/
+.venv/
+.pytest_cache/
+# node
+node_modules/
+dist/

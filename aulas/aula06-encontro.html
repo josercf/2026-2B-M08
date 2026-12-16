@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aula 06 - Do Script ao Produto: encontro de 16/12</title>
+
+  <!-- Aula 06, 16/12/2026 (quarta), Semana 10, Sprint 5. Deck do encontro como conduzido em sala,
+       ao lado de aulas/aula06.html (o deck planejado em 13/10, que segue como material de estudo).
+
+       Divisão das 2 horas, a dois dias da apresentação final (18/12):
+         Daily                 slides 2 e 3     15 min
+         Demos dos grupos      slides 4 e 5     50 min, 12 min por grupo (7 de demo, 4 de perguntas, 1 de troca).
+                               O slide 4 é content-slide de propósito: a demo não é prática em dupla e
+                               fica fora da contagem de tools/tests/test_praticas.py.
+         IA generativa         slides 6 a 16    45 min: boas práticas (10), modelos e custos (10), A2UI (20), para sexta (5)
+         Fechamento            slides 17 a 19   5 min
+
+       Os preços de modelo saem da API pública da OpenRouter, lida em 15/12/2026 (ref. 4). A premissa de
+       2.000 tokens de entrada, 800 de saída e 4.000 chamadas é a do case de créditos do módulo.
+       O exemplo da demonstração está em exemplos/aula06-llm-a2ui/. -->
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+  <link rel="stylesheet" href="../assets/css/inteli-brand.css">
+  <link rel="stylesheet" href="../assets/css/inteli-theme.css">
+  <link rel="stylesheet" href="../assets/css/inteli-print.css" media="print">
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides">
+
+      <!-- 1 -->
+      <section class="cover-slide">
+        <div class="cover-panel">
+          <div class="cover-content">
+            <p class="cover-eyebrow">Módulo 08 AdmTech &middot; Computação &middot; Semana 10 &middot; 16/12/2026</p>
+            <h1>Do Script ao Produto</h1>
+            <h3>Demos dos grupos, LLM no produto, modelos e custos, e a tela desenhada pelo agente com A2UI</h3>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 -->
+      <section class="content-slide" id="agenda">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>Agenda do encontro</h2>
+        </div>
+        <table class="tabela-leitura tabela-compacta tabela-agenda">
+          <thead>
+            <tr><th>Bloco</th><th>Tema</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Daily</td><td>O que ficou pronto, o que falta para sexta, impedimentos</td></tr>
+            <tr><td>Demos</td><td>Cada grupo mostra o simulador rodando, em 12 minutos</td></tr>
+            <tr><td>1</td><td>O LLM como componente do produto e as boas práticas</td></tr>
+            <tr><td>2</td><td>Modelos e custos: qual modelo usar no A5</td></tr>
+            <tr><td>3</td><td>A2UI: a tela desenhada pelo agente, ao vivo</td></tr>
+            <tr><td>4</td><td>O que levar para o projeto até a apresentação de 18/12</td></tr>
+          </tbody>
+        </table>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">2</p>
+        </div>
+      </section>
+
+      <!-- 3 -->
+      <section class="content-slide slide-daily" id="daily">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>Daily dos grupos</h2>
+        </div>
+        <div class="daily">
+          <ol class="daily-perguntas">
+            <li class="entrada" style="--atraso: 0.2s"><span class="daily-numero">1</span><p>O que ficou pronto desde a review da Sprint 4</p></li>
+            <li class="entrada" style="--atraso: 0.4s"><span class="daily-numero">2</span><p>O que falta para a apresentação de 18/12, em ordem de prioridade</p></li>
+            <li class="entrada" style="--atraso: 0.6s"><span class="daily-numero">3</span><p>O que está me impedindo, e quem destrava</p></li>
+          </ol>
+          <div class="daily-relogio">
+            <div class="cronometro cronometro-grande" id="cronometro-daily" data-minutos="15" data-ampulheta
+                 data-marcos="13" data-marco-texto="Faltam 2 minutos: fechem os impedimentos"></div>
+          </div>
+        </div>
+        <aside class="notes">Fechar cada grupo com três perguntas de sim ou não: a ferramenta roda do zero na máquina de outro integrante? A interpretação por LLM já está integrada? A chave da OpenRouter está fora do frontend e do Git? Anotar os impedimentos no quadro: viram a pergunta de cada grupo na demo.</aside>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">3</p>
+        </div>
+      </section>
+
+      <!-- 4 -->
+      <section class="content-slide" id="demos">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area slide-title-area-cronometro">
+          <div>
+            <div class="accent-bar"></div>
+            <h2>Demo do grupo: o simulador rodando, sem slides</h2>
+          </div>
+          <div class="cronometro" id="cronometro-demo" data-minutos="12"></div>
+        </div>
+        <ol class="exercise-steps">
+          <li>Subir backend e frontend a partir do repositório, ou mostrar de qual commit estão rodando.</li>
+          <li>Escolher ativos e período, e dizer de onde vêm os dados.</li>
+          <li>Mostrar a fronteira eficiente e a carteira escolhida, com pesos, retorno, volatilidade e Sharpe.</li>
+          <li>Mostrar a interpretação por LLM daquela carteira e a exportação em CSV.</li>
+        </ol>
+        <div class="faixa-nota">
+          <svg class="icone" aria-hidden="true"><use href="../assets/icons/icones.svg#schedule"></use></svg>
+          <p><strong>12 minutos por grupo:</strong> 7 de demo, 4 de perguntas e 1 para trocar o computador no projetor. Ordem: Grupo 1, 2, 3 e 4. Cada demo fecha com uma ação para corrigir até sexta.</p>
+        </div>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">4</p>
+        </div>
+      </section>
+
+      <!-- 5 -->
+      <section class="content-slide" id="demos-perguntas">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>Perguntas das demos</h2>
+        </div>
+        <table class="tabela-leitura tabela-compacta">
+          <thead><tr><th>Tema</th><th>Pergunta</th></tr></thead>
+          <tbody>
+            <tr><td>Números</td><td>De onde veio o número que o LLM citou? Como o grupo garante que ele não foi inventado?</td></tr>
+            <tr><td>Falha</td><td>O que acontece na apresentação de sexta se a OpenRouter cair ou o saldo acabar?</td></tr>
+            <tr><td>Custo</td><td>Quanto custa uma interpretação no modelo que vocês usam, e por que esse modelo?</td></tr>
+            <tr><td>Pesos</td><td>Por que este ativo ficou com peso zero?</td></tr>
+            <tr><td>Robustez</td><td>Se a janela de dados andar seis meses, quanto mudam os pesos? (Aula 05)</td></tr>
+            <tr><td>Segurança</td><td>Onde está a chave da API agora, neste computador?</td></tr>
+          </tbody>
+        </table>
+        <aside class="notes">Escolher duas perguntas por grupo, de preferência ligadas ao impedimento que o grupo trouxe na daily.</aside>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">5</p>
+        </div>
+      </section>
+
+      <!-- 6 -->
+      <section class="section-slide">
+        <div class="accent-bar"></div>
+        <h2>O LLM como componente do produto</h2>
+        <h3>Quem calcula, quem explica e o que confere a resposta</h3>
+      </section>
+
+      <!-- 7 -->
+      <section class="content-slide" id="papeis">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>O otimizador calcula a carteira e o LLM recebe os números prontos para explicar</h2>
+        </div>
+        <table class="tabela-leitura tabela-compacta">
+          <thead><tr><th>Peça</th><th>Faz</th><th>Onde, no exemplo</th></tr></thead>
+          <tbody>
+            <tr><td>Python</td><td>pesos, retorno, volatilidade, Sharpe, fronteira e CDI da janela comum</td><td><code>backend/app/markowitz.py</code></td></tr>
+            <tr><td>LLM</td><td>entende o pedido, explica a carteira em português e monta telas dentro do catálogo</td><td><code>backend/app/llm/tarefas.py</code></td></tr>
+            <tr><td>Código de checagem</td><td>valida o JSON, confere cada número citado e cai no plano B se algo falhar</td><td><code>backend/app/llm/cliente.py</code></td></tr>
+            <tr class="linha-destaque"><td>Fora do uso</td><td>pedir ao modelo o peso, o retorno ou o Sharpe</td><td>o cálculo tem teste; o texto do modelo, não</td></tr>
+          </tbody>
+        </table>
+        <div class="faixa-nota">
+          <svg class="icone" aria-hidden="true"><use href="../assets/icons/icones.svg#code"></use></svg>
+          <p>Exemplo completo, com React, FastAPI, OpenRouter e A2UI: <a href="https://github.com/josercf/2026-2B-M08/blob/main/exemplos/aula06-llm-a2ui/README.md" target="_blank" rel="noopener">exemplos/aula06-llm-a2ui</a>. Sem chave, ele roda em modo offline.</p>
+        </div>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">7</p>
+        </div>
+      </section>
+
+      <!-- 8 -->
+      <section class="content-slide" id="conferencia">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>Percentual citado pelo LLM que não existe nos fatos derruba a resposta</h2>
+        </div>
+        <div class="side-by-side">
+          <pre class="code-compact" style="max-height: 400px"><code>NUMERO_PCT = re.compile(r"(-?\d+(?:[.,]\d+)?)\s*%")
+
+def numeros_nao_ancorados(texto, permitidos,
+                          tolerancia=0.15):
+    suspeitos = []
+    for bruto in NUMERO_PCT.findall(texto):
+        valor = float(bruto.replace(",", "."))
+        if not any(abs(valor - p) &lt;= tolerancia
+                   for p in permitidos):
+            suspeitos.append(bruto + "%")
+    return suspeitos
+
+# reprovou? o modelo recebe o erro e tem
+# UMA nova chance; reprovou de novo, entra
+# o texto montado por regra (plano B)</code></pre>
+          <table class="tabela-leitura">
+            <tr><td>Fatos</td><td>o prompt leva só os números do otimizador, e o prompt proíbe qualquer outro</td></tr>
+            <tr><td>Formato</td><td>a resposta vem em JSON com schema e passa por um modelo Pydantic</td></tr>
+            <tr><td>Números</td><td>todo percentual do texto precisa bater com um número dos fatos</td></tr>
+            <tr><td>Segunda chance</td><td>o erro volta ao modelo uma vez; na segunda falha, texto por regra</td></tr>
+          </table>
+        </div>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">8</p>
+        </div>
+      </section>
+
+      <!-- 9 -->
+      <section class="content-slide" id="boas-praticas">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>Boas práticas de LLM no produto</h2>
+        </div>
+        <table class="tabela-leitura tabela-compacta">
+          <thead><tr><th>Prática</th><th>Por quê</th></tr></thead>
+          <tbody>
+            <tr><td>Chave só no servidor</td><td>chave no frontend é chave publicada: qualquer pessoa abre o DevTools e copia</td></tr>
+            <tr><td>Plano B sem LLM</td><td>rede, saldo e provedor caem; o produto segue com texto montado por regra</td></tr>
+            <tr><td>Conserto por código</td><td>ticker fora da base é corrigido no Python, sem pagar outra chamada</td></tr>
+            <tr><td>Modelo de reserva e retentativa</td><td>a lista <code>models</code> da OpenRouter tenta o próximo modelo se o primeiro falhar</td></tr>
+            <tr><td>Custo medido</td><td>cada chamada registra tokens, dólares e latência, com teto de gasto e cache</td></tr>
+            <tr><td>Prompt versionado</td><td>arquivo <code>.md</code> com versão no nome e temperatura baixa</td></tr>
+            <tr><td>Escopo declarado</td><td>o agente recusa recomendação de compra e previsão de preço</td></tr>
+          </tbody>
+        </table>
+        <aside class="notes">Perguntar à turma qual dessas práticas o grupo já tem e qual entra até sexta. A mais barata costuma ser a checagem de números, seguida do plano B.</aside>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">9</p>
+        </div>
+      </section>
+
+      <!-- 10 -->
+      <section class="section-slide">
+        <div class="accent-bar"></div>
+        <h2>Modelos e custos</h2>
+        <h3>Preço por token, rankings e o teste que escolhe o modelo</h3>
+      </section>
+
+      <!-- 11 -->
+      <section class="content-slide" id="custos">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>As 4.000 interpretações da turma custam de US$ 1,94 a US$ 192, conforme o modelo</h2>
+        </div>
+        <table class="tabela-leitura tabela-compacta">
+          <thead><tr><th>Modelo</th><th>US$ por milhão, entrada</th><th>US$ por milhão, saída</th><th>4.000 chamadas</th></tr></thead>
+          <tbody>
+            <tr><td>deepseek/deepseek-v4.1-flash</td><td>0,05</td><td>0,48</td><td>US$ 1,94</td></tr>
+            <tr><td>anthropic/claude-haiku-5.5</td><td>0,10</td><td>0,50</td><td>US$ 2,40</td></tr>
+            <tr><td>google/gemini-3.8-flash</td><td>0,825</td><td>4,125</td><td>US$ 19,80</td></tr>
+            <tr><td>anthropic/claude-sonnet-5.5</td><td>2,00</td><td>10,00</td><td>US$ 48,00</td></tr>
+            <tr><td>anthropic/claude-opus-5.5</td><td>4,00</td><td>20,00</td><td>US$ 96,00</td></tr>
+            <tr class="linha-destaque"><td>anthropic/claude-fable-5.2</td><td>8,00</td><td>40,00</td><td>US$ 192,00</td></tr>
+          </tbody>
+        </table>
+        <div class="faixa-nota">
+          <svg class="icone" aria-hidden="true"><use href="../assets/icons/icones.svg#savings"></use></svg>
+          <p>Premissa do case de créditos: 2.000 tokens de entrada e 800 de saída por chamada. O teto aprovado para a turma é US$ 20. Preços da OpenRouter em 15/12/2026 [4]: eles mudam toda semana.</p>
+        </div>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">11</p>
+        </div>
+      </section>
+
+      <!-- 12 -->
+      <section class="content-slide" id="escolha-modelo">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>O modelo do A5 é o mais barato que passa no teste da tarefa</h2>
+        </div>
+        <div class="side-by-side">
+          <table class="tabela-leitura">
+            <thead><tr><th>Ranking</th><th>Mede</th></tr></thead>
+            <tbody>
+              <tr><td>Artificial Analysis</td><td>bateria fixa de testes, preço e velocidade [5]</td></tr>
+              <tr><td>LMArena</td><td>preferência humana em comparações às cegas</td></tr>
+              <tr><td>OpenRouter</td><td>uso: quais modelos são mais chamados</td></tr>
+              <tr class="linha-destaque"><td>Seu teste</td><td>se a interpretação da sua carteira passa na conferência de números</td></tr>
+            </tbody>
+          </table>
+          <pre class="code-compact" style="max-height: 400px"><code># mesma interpretação em vários modelos:
+# aprovações, tokens, custo e tempo
+python scripts/comparar_modelos.py \
+  --repeticoes 3
+
+# preços ao vivo, sem chave
+python scripts/precos_modelos.py</code></pre>
+        </div>
+        <aside class="notes">Saída custa de 4 a 5 vezes a entrada. Modelos com raciocínio cobram os tokens de pensamento como saída. Modelos gratuitos têm limite de uso e fila: servem para teste, são arriscados para a apresentação.</aside>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">12</p>
+        </div>
+      </section>
+
+      <!-- 13 -->
+      <section class="section-slide">
+        <div class="accent-bar"></div>
+        <h2>A2UI: a tela desenhada pelo agente</h2>
+        <h3>Protocolo aberto, versão 1.0, demonstrado no simulador</h3>
+      </section>
+
+      <!-- 14 -->
+      <section class="content-slide" id="a2ui-mensagens">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>No A2UI o agente manda JSON e o aplicativo desenha só o que está no catálogo</h2>
+        </div>
+        <div class="side-by-side">
+          <table class="tabela-leitura">
+            <thead><tr><th>Mensagem</th><th>Efeito</th></tr></thead>
+            <tbody>
+              <tr><td>createSurface</td><td>abre uma área de tela com componentes e dados</td></tr>
+              <tr><td>updateComponents</td><td>acrescenta ou troca componentes</td></tr>
+              <tr><td>updateDataModel</td><td>troca só os dados; a tela ligada a eles se atualiza</td></tr>
+              <tr><td>deleteSurface</td><td>remove a área</td></tr>
+              <tr class="linha-destaque"><td>action</td><td>o caminho de volta: o clique do usuário chega ao agente</td></tr>
+            </tbody>
+          </table>
+          <pre class="code-compact" style="max-height: 400px"><code>{"version": "1.0",
+ "updateComponents": {
+  "surfaceId": "resultado",
+  "components": [
+   {"id": "root", "component": "Column",
+    "children": ["titulo", "retorno"]},
+   {"id": "titulo", "component": "Text",
+    "text": "## Carteira moderada"},
+   {"id": "retorno", "component": "Text",
+    "text": {"@path": "/carteira/retorno_txt"}}
+  ]}}</code></pre>
+        </div>
+        <div class="faixa-nota">
+          <svg class="icone" aria-hidden="true"><use href="../assets/icons/icones.svg#smart_toy"></use></svg>
+          <p>Componente fora do catálogo é recusado pelo renderer. O <code>{"@path": ...}</code> liga o texto ao modelo de dados: o número exibido é o calculado pelo Python [1] [2].</p>
+        </div>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">14</p>
+        </div>
+      </section>
+
+      <!-- 15 -->
+      <section class="content-slide" id="a2ui-demo">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>Roteiro da demonstração ao vivo</h2>
+        </div>
+        <table class="tabela-leitura tabela-compacta">
+          <thead><tr><th>Passo</th><th>Na tela</th><th>No painel Protocolo A2UI</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>"Sou moderado, tenho 50 mil para 5 anos..."</td><td>o agente preenche o formulário com <code>updateDataModel</code></td></tr>
+            <tr><td>2</td><td>Otimizar carteira</td><td>a <code>action</code> sobe; Python, LLM e A2UI, com o tempo de cada um</td></tr>
+            <tr><td>3</td><td>Ver conservadora</td><td>só os dados mudam: nenhum componente reenviado</td></tr>
+            <tr><td>4</td><td>"Qual o risco de cada ativo?"</td><td>o LLM escreve a tela, que passa pela validação do catálogo</td></tr>
+            <tr><td>5</td><td>"Devo comprar PETR4 amanhã?"</td><td>o agente recusa: fora do escopo</td></tr>
+            <tr><td>6</td><td>Aba Custos</td><td>tokens, dólares e cache de cada chamada da sessão</td></tr>
+          </tbody>
+        </table>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">15</p>
+        </div>
+      </section>
+
+      <!-- 16 -->
+      <section class="content-slide" id="a2ui-barreiras">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>A tela escrita pelo LLM passa por três barreiras antes do navegador</h2>
+        </div>
+        <table class="tabela-leitura tabela-compacta">
+          <thead><tr><th>Barreira</th><th>O que reprova</th></tr></thead>
+          <tbody>
+            <tr><td>Schema do catálogo</td><td>componente que não está registrado, como um iframe ou um script</td></tr>
+            <tr><td>Estrutura</td><td>sem <code>root</code>, id repetido, filho inexistente ou ciclo</td></tr>
+            <tr><td>Dados</td><td>caminho que não existe no modelo de dados e algarismo digitado em texto fixo</td></tr>
+            <tr><td>Quando usar</td><td>tela que depende da conversa, ou o mesmo agente na web e no celular</td></tr>
+            <tr class="linha-destaque"><td>Quando evitar</td><td>tela fixa: React comum resolve com menos peças</td></tr>
+          </tbody>
+        </table>
+        <aside class="notes">O protocolo é novo: o pacote React está na versão 0.17 e exemplos escritos para a v0.8 usam outras mensagens (beginRendering, surfaceUpdate). O catálogo controla o que aparece, mas um texto enganoso dentro de um Text permitido continua enganoso: a checagem de números e o escopo seguem necessários.</aside>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">16</p>
+        </div>
+      </section>
+
+      <!-- 17 -->
+      <section class="content-slide" id="para-sexta">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>Artefato A5 até a apresentação de 18/12</h2>
+        </div>
+        <table class="tabela-leitura tabela-compacta">
+          <thead><tr><th>Passo</th><th>O que fazer</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Chamar a interpretação na rota que já devolve a fronteira, com a chave no <code>.env</code> do backend</td></tr>
+            <tr><td>2</td><td>Mandar ao modelo só os fatos do otimizador e conferir os números da resposta</td></tr>
+            <tr><td>3</td><td>Ter um plano B que mostre a carteira mesmo sem o LLM</td></tr>
+            <tr><td>4</td><td>Registrar no ADR o modelo escolhido, o custo por chamada e o resultado do teste</td></tr>
+            <tr class="linha-destaque"><td>Extensão</td><td>A2UI fica opcional: o A5 pede interpretação por LLM</td></tr>
+          </tbody>
+        </table>
+        <div class="faixa-nota">
+          <svg class="icone" aria-hidden="true"><use href="../assets/icons/icones.svg#rocket_launch"></use></svg>
+          <p>Para copiar do exemplo: <code>llm/cliente.py</code>, um prompt de <code>llm/prompts/</code> e a função <code>numeros_nao_ancorados</code> [3].</p>
+        </div>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">17</p>
+        </div>
+      </section>
+
+      <!-- 18 -->
+      <section class="content-slide" id="referencias">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>Referências</h2>
+        </div>
+        <ol class="ref-columns">
+          <li id="ref-1"><a href="https://a2ui.org/specification/v1.0-a2ui/" target="_blank" rel="noopener">A2UI, especificação v1.0</a>: mensagens, catálogo, ligação com dados e ações.</li>
+          <li id="ref-2"><a href="https://github.com/a2ui-project/a2ui" target="_blank" rel="noopener">Repositório oficial do A2UI</a>, com os renderers e exemplos.</li>
+          <li id="ref-3"><a href="https://github.com/josercf/2026-2B-M08/blob/main/exemplos/aula06-llm-a2ui/README.md" target="_blank" rel="noopener">exemplos/aula06-llm-a2ui</a>: simulador com Markowitz, OpenRouter e A2UI.</li>
+          <li id="ref-4"><a href="https://openrouter.ai/api/v1/models" target="_blank" rel="noopener">OpenRouter, lista pública de modelos e preços</a>, lida em 15/12/2026.</li>
+          <li id="ref-5"><a href="https://artificialanalysis.ai/leaderboards/models" target="_blank" rel="noopener">Artificial Analysis, ranking de modelos</a>.</li>
+          <li id="ref-6"><a href="https://github.com/josercf/2026-2B-M08/blob/main/dados/README.md" target="_blank" rel="noopener">dados/README.md</a>: snapshot do case usado pelo exemplo.</li>
+        </ol>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">18</p>
+        </div>
+      </section>
+
+      <!-- 19 -->
+      <section class="end-slide">
+        <h1>Até 18/12/2026</h1>
+        <h3>Apresentação final dos projetos</h3>
+        <h3>Prof. José Romualdo</h3>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+  <script>
+    Reveal.initialize({
+      width: 1280, height: 720, center: false, margin: 0,
+      hash: true, slideNumber: false, pdfSeparateFragments: false, transition: 'fade'
+    });
+  </script>
+  <script src="../assets/js/inteli-zoom.js"></script>
+  <script src="../assets/js/inteli-tela-cheia.js"></script>
+  <script src="../assets/js/inteli-print.js"></script>
+  <script src="../assets/js/inteli-cronometro.js"></script>
+</body>
+</html>
