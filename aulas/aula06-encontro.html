@@ -527,13 +527,17 @@ python scripts/precos_modelos.py</code></pre>
           <thead><tr><th>Passo</th><th>Na tela</th><th>No painel Protocolo A2UI</th></tr></thead>
           <tbody>
             <tr><td>1</td><td>"Sou moderado, tenho 50 mil para 5 anos..."</td><td>o agente preenche o formulário com <code>updateDataModel</code></td></tr>
-            <tr><td>2</td><td>Otimizar carteira</td><td>a <code>action</code> sobe; Python, LLM e A2UI, com o tempo de cada um</td></tr>
-            <tr><td>3</td><td>Ver conservadora</td><td>só os dados mudam: nenhum componente reenviado</td></tr>
+            <tr><td>2</td><td>Calcular minha carteira</td><td>a <code>action</code> sobe; Python, LLM e A2UI, com o tempo de cada um</td></tr>
+            <tr><td>3</td><td>Mais conservadora</td><td>só os dados mudam: nenhum componente reenviado</td></tr>
             <tr><td>4</td><td>"Qual o risco de cada ativo?"</td><td>o LLM escreve a tela, que passa pela validação do catálogo</td></tr>
             <tr><td>5</td><td>"Devo comprar PETR4 amanhã?"</td><td>o agente recusa: fora do escopo</td></tr>
-            <tr><td>6</td><td>Aba Custos</td><td>tokens, dólares e cache de cada chamada da sessão</td></tr>
+            <tr><td>6</td><td>Bastidores, aba Custos</td><td>tokens, dólares e cache de cada chamada da sessão</td></tr>
           </tbody>
         </table>
+        <div class="faixa-nota">
+          <svg class="icone" aria-hidden="true"><use href="../assets/icons/icones.svg#code"></use></svg>
+          <p>Código da demo, com o passo a passo para rodar: <a href="https://github.com/josercf/2026-2B-M08/blob/main/exemplos/aula06-llm-a2ui/README.md" target="_blank" rel="noopener">github.com/josercf/2026-2B-M08</a>, pasta <code>exemplos/aula06-llm-a2ui</code></p>
+        </div>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
           <p class="footer-page">21</p>
@@ -585,7 +589,7 @@ python scripts/precos_modelos.py</code></pre>
         </table>
         <div class="faixa-nota">
           <svg class="icone" aria-hidden="true"><use href="../assets/icons/icones.svg#rocket_launch"></use></svg>
-          <p>Para copiar do exemplo: <code>llm/cliente.py</code>, um prompt de <code>llm/prompts/</code> e a função <code>numeros_nao_ancorados</code> [3].</p>
+          <p>Para copiar do <a href="https://github.com/josercf/2026-2B-M08/blob/main/exemplos/aula06-llm-a2ui/README.md" target="_blank" rel="noopener">exemplo</a>: <code>llm/cliente.py</code>, um prompt de <code>llm/prompts/</code> e a função <code>numeros_nao_ancorados</code> [3].</p>
         </div>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
