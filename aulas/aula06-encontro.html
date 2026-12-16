@@ -13,8 +13,10 @@
          Demos dos grupos      slides 4 e 5     50 min, 12 min por grupo (7 de demo, 4 de perguntas, 1 de troca).
                                O slide 4 é content-slide de propósito: a demo não é prática em dupla e
                                fica fora da contagem de tools/tests/test_praticas.py.
-         IA generativa         slides 6 a 16    45 min: boas práticas (10), modelos e custos (10), A2UI (20), para sexta (5)
-         Fechamento            slides 17 a 19   5 min
+         IA generativa         slides 6 a 22    45 min: boas práticas (10), modelos e custos (10),
+                               interfaces adaptativas e A2UI (20: discussão 5, protocolo e prints 7, demo ao vivo 8), para sexta (5)
+         Fechamento            slides 23 a 25   5 min
+       Os prints (slides 17 a 20) são do exemplo em modo offline; servem de plano B se a demo ao vivo falhar.
 
        Os preços de modelo saem da API pública da OpenRouter, lida em 15/12/2026 (ref. 4). A premissa de
        2.000 tokens de entrada, 800 de saída e 4.000 chamadas é a do case de créditos do módulo.
@@ -23,6 +25,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
   <link rel="stylesheet" href="../assets/css/inteli-brand.css">
   <link rel="stylesheet" href="../assets/css/inteli-theme.css">
+  <link rel="stylesheet" href="../assets/css/inteli-aula06-encontro.css">
   <link rel="stylesheet" href="../assets/css/inteli-print.css" media="print">
 </head>
 <body>
@@ -35,7 +38,7 @@
           <div class="cover-content">
             <p class="cover-eyebrow">Módulo 08 AdmTech &middot; Computação &middot; Semana 10 &middot; 16/12/2026</p>
             <h1>Do Script ao Produto</h1>
-            <h3>Demos dos grupos, LLM no produto, modelos e custos, e a tela desenhada pelo agente com A2UI</h3>
+            <h3>Demos dos grupos, LLM no produto, modelos e custos, e interfaces que se adaptam à conversa com A2UI</h3>
           </div>
         </div>
       </section>
@@ -57,7 +60,7 @@
             <tr><td>Demos</td><td>Cada grupo mostra o simulador rodando, em 12 minutos</td></tr>
             <tr><td>1</td><td>O LLM como componente do produto e as boas práticas</td></tr>
             <tr><td>2</td><td>Modelos e custos: qual modelo usar no A5</td></tr>
-            <tr><td>3</td><td>A2UI: a tela desenhada pelo agente, ao vivo</td></tr>
+            <tr><td>3</td><td>Interfaces que se adaptam à conversa: discussão, A2UI e demo ao vivo</td></tr>
             <tr><td>4</td><td>O que levar para o projeto até a apresentação de 18/12</td></tr>
           </tbody>
         </table>
@@ -316,11 +319,74 @@ python scripts/precos_modelos.py</code></pre>
       <!-- 13 -->
       <section class="section-slide">
         <div class="accent-bar"></div>
-        <h2>A2UI: a tela desenhada pelo agente</h2>
-        <h3>Protocolo aberto, versão 1.0, demonstrado no simulador</h3>
+        <h2>A2UI: interfaces que se adaptam à conversa</h2>
+        <h3>Por que uma tela fixa não basta, e como o agente desenha a tela com segurança</h3>
       </section>
 
       <!-- 14 -->
+      <section class="content-slide" id="discussao-telas">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>Antes do A2UI: a tela do simulador serve para todo mundo?</h2>
+        </div>
+        <div class="side-by-side">
+          <table class="tabela-leitura tabela-compacta">
+            <thead><tr><th>Pergunta</th><th>Para a turma</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>O cliente conservador e o gestor de tesouraria precisam da mesma tela? O que muda para cada um?</td></tr>
+              <tr><td>2</td><td>O cliente pergunta "e se eu tirar a Petrobras?". Quantas telas o grupo teria de programar para responder perguntas que ninguém previu?</td></tr>
+              <tr><td>3</td><td>A mesma resposta funciona no navegador, no celular e no chat do assessor?</td></tr>
+            </tbody>
+          </table>
+          <table class="tabela-leitura tabela-compacta">
+            <thead><tr><th>Pergunta</th><th>Para a turma</th></tr></thead>
+            <tbody>
+              <tr><td>4</td><td>Se o LLM pudesse montar a tela, o que impediria um botão "Comprar" ou um número inventado?</td></tr>
+              <tr><td>5</td><td>Quem decide o que pode aparecer na tela: o modelo, o time de produto ou o compliance?</td></tr>
+              <tr class="linha-destaque"><td>6</td><td>Responder só com texto no chat resolve? O que se perde?</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="faixa-nota">
+          <svg class="icone" aria-hidden="true"><use href="../assets/icons/icones.svg#forum"></use></svg>
+          <p>Discussão em duplas, 2 minutos por pergunta escolhida. Guardem as respostas da 4 e da 5: elas voltam no slide das barreiras.</p>
+        </div>
+        <aside class="notes">Escolher duas ou três perguntas conforme o tempo. A 1 e a 2 levam à interface que depende da conversa; a 4 e a 5 levam ao catálogo como guarda-corpo e à governança. Fechar com a 6: o chat é flexível, mas obriga o cliente a ler números soltos e a responder quatro perguntas seguidas.</aside>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">14</p>
+        </div>
+      </section>
+
+      <!-- 15 -->
+      <section class="content-slide" id="tres-jeitos">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>A tela gerada pelo agente junta a flexibilidade do chat ao controle da tela programada</h2>
+        </div>
+        <table class="tabela-leitura tabela-compacta">
+          <thead><tr><th>Jeito de responder</th><th>Adapta-se à pergunta</th><th>Quem controla o que aparece</th><th>Risco principal</th></tr></thead>
+          <tbody>
+            <tr><td>Texto no chat</td><td>sim, a qualquer pergunta</td><td>o modelo</td><td>números soltos e sem conferência; nada clicável</td></tr>
+            <tr><td>Tela programada</td><td>só ao que foi previsto</td><td>o time de produto</td><td>uma tela nova para cada pergunta nova</td></tr>
+            <tr class="linha-destaque"><td>Tela gerada pelo agente (A2UI)</td><td>sim, dentro do catálogo</td><td>o time define o catálogo; o agente escolhe e combina</td><td>tela mal composta, barrada pela validação</td></tr>
+          </tbody>
+        </table>
+        <div class="faixa-nota">
+          <svg class="icone" aria-hidden="true"><use href="../assets/icons/icones.svg#tune"></use></svg>
+          <p>Interface adaptativa: a tela muda conforme quem pergunta, o que pergunta e onde está. O A2UI é um protocolo aberto para o agente pedir essa tela sem mandar código [1].</p>
+        </div>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">15</p>
+        </div>
+      </section>
+
+      <!-- 16 -->
       <section class="content-slide" id="a2ui-mensagens">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -357,11 +423,99 @@ python scripts/precos_modelos.py</code></pre>
         </div>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
-          <p class="footer-page">14</p>
+          <p class="footer-page">16</p>
         </div>
       </section>
 
-      <!-- 15 -->
+      <!-- 17 -->
+      <section class="content-slide" id="print-formulario">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>O agente preenche o formulário em vez de fazer quatro perguntas no chat</h2>
+        </div>
+        <div class="grade-print">
+          <img class="print-demo" src="../assets/img/aula06-encontro-print-formulario.png" alt="Demo do simulador: o pedido digitado no chat aparece no formulário de perfil já preenchido, e o painel de bastidores lista quatro mensagens updateDataModel">
+          <div>
+            <p class="legenda-print">Um pedido em linguagem natural vira quatro <code>updateDataModel</code>: perfil, ativos, horizonte e valor.</p>
+            <p class="legenda-print">O cliente confere e clica. Nada é otimizado sem a confirmação dele.</p>
+            <p class="nota-print">Captura do exemplo em modo offline (sem chave de API), com os dados do acervo.</p>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">17</p>
+        </div>
+      </section>
+
+      <!-- 18 -->
+      <section class="content-slide" id="print-resultado">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>Um clique passa por Python, LLM e A2UI numa única resposta</h2>
+        </div>
+        <div class="grade-print">
+          <img class="print-demo" src="../assets/img/aula06-encontro-print-resultado.png" alt="Demo do simulador: tela de resultado com indicadores, fronteira eficiente e pesos, e o painel Passo a passo com as etapas A2UI, Python, LLM e A2UI">
+          <div>
+            <p class="legenda-print">A <code>action</code> leva o formulário ao agente; o Python otimiza; o LLM interpreta; um <code>createSurface</code> devolve a tela com os dados.</p>
+            <p class="legenda-print">Fronteira e barras são componentes do nosso catálogo: <code>FronteiraEficiente</code> e <code>BarrasPesos</code>.</p>
+            <p class="nota-print">Captura do exemplo em modo offline (sem chave de API), com os dados do acervo.</p>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">18</p>
+        </div>
+      </section>
+
+      <!-- 19 -->
+      <section class="content-slide" id="print-dados">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>Trocar de perfil atualiza só os dados da tela</h2>
+        </div>
+        <div class="grade-print">
+          <img class="print-demo" src="../assets/img/aula06-encontro-print-dados.png" alt="Demo do simulador: carteira conservadora na tela e, no painel Protocolo A2UI, a action trocar_perfil seguida de seis mensagens updateDataModel">
+          <div>
+            <p class="legenda-print">"Ver conservadora" sobe uma <code>action</code> e volta como seis <code>updateDataModel</code>.</p>
+            <p class="legenda-print">Os componentes ligados por <code>{"@path": ...}</code> se redesenham sozinhos: nenhum componente é reenviado.</p>
+            <p class="nota-print">Captura do exemplo em modo offline (sem chave de API), com os dados do acervo.</p>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">19</p>
+        </div>
+      </section>
+
+      <!-- 20 -->
+      <section class="content-slide" id="print-tela-llm">
+        <div class="top-bar"></div>
+        <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
+        <div class="slide-title-area">
+          <div class="accent-bar"></div>
+          <h2>A pergunta aberta vira uma tela nova, conferida antes de chegar ao navegador</h2>
+        </div>
+        <div class="grade-print">
+          <img class="print-demo" src="../assets/img/aula06-encontro-print-tela-llm.png" alt="Demo do simulador: tela com a volatilidade anual de cada ativo em barras, e o JSON do createSurface aberto no painel Protocolo A2UI">
+          <div>
+            <p class="legenda-print">"Qual o risco de cada ativo?" não tinha tela programada. O agente compõe uma com componentes do catálogo.</p>
+            <p class="legenda-print">Os números entram por ligação com o modelo de dados, calculados pelo Python.</p>
+            <p class="nota-print">Captura em modo offline: aqui o painel vem de um molde por regras. Com chave, quem escreve os componentes é o LLM, e o servidor valida antes de enviar.</p>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
+          <p class="footer-page">20</p>
+        </div>
+      </section>
+
+      <!-- 21 -->
       <section class="content-slide" id="a2ui-demo">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -382,11 +536,11 @@ python scripts/precos_modelos.py</code></pre>
         </table>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
-          <p class="footer-page">15</p>
+          <p class="footer-page">21</p>
         </div>
       </section>
 
-      <!-- 16 -->
+      <!-- 22 -->
       <section class="content-slide" id="a2ui-barreiras">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -407,11 +561,11 @@ python scripts/precos_modelos.py</code></pre>
         <aside class="notes">O protocolo é novo: o pacote React está na versão 0.17 e exemplos escritos para a v0.8 usam outras mensagens (beginRendering, surfaceUpdate). O catálogo controla o que aparece, mas um texto enganoso dentro de um Text permitido continua enganoso: a checagem de números e o escopo seguem necessários.</aside>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
-          <p class="footer-page">16</p>
+          <p class="footer-page">22</p>
         </div>
       </section>
 
-      <!-- 17 -->
+      <!-- 23 -->
       <section class="content-slide" id="para-sexta">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -435,11 +589,11 @@ python scripts/precos_modelos.py</code></pre>
         </div>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
-          <p class="footer-page">17</p>
+          <p class="footer-page">23</p>
         </div>
       </section>
 
-      <!-- 18 -->
+      <!-- 24 -->
       <section class="content-slide" id="referencias">
         <div class="top-bar"></div>
         <img class="inteli-logo-header" src="../assets/img/inteli-logo-positiva.svg" alt="Logo Inteli">
@@ -457,11 +611,11 @@ python scripts/precos_modelos.py</code></pre>
         </ol>
         <div class="slide-footer">
           <p class="footer-bar">Módulo 08 AdmTech &middot; Aula 06 &middot; Sprint 5</p>
-          <p class="footer-page">18</p>
+          <p class="footer-page">24</p>
         </div>
       </section>
 
-      <!-- 19 -->
+      <!-- 25 -->
       <section class="end-slide">
         <h1>Até 18/12/2026</h1>
         <h3>Apresentação final dos projetos</h3>

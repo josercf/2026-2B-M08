@@ -58,3 +58,17 @@ def test_chave_do_llm_fica_fora_do_repositorio():
 
 def test_deck_sem_travessao():
     assert chr(0x2014) not in _deck()
+
+
+def test_discussao_sobre_interfaces_vem_antes_do_protocolo():
+    html = _deck()
+    assert html.index('id="discussao-telas"') < html.index('id="tres-jeitos"') < html.index('id="a2ui-mensagens"')
+
+
+def test_prints_da_demo_existem_e_tem_texto_alternativo():
+    html = _deck()
+    prints = re.findall(r'<img class="print-demo" src="\.\./assets/img/([^"]+)" alt="([^"]+)"', html)
+    assert len(prints) == 4
+    for arquivo, alt in prints:
+        assert os.path.exists(os.path.join(RAIZ, "assets", "img", arquivo)), arquivo
+        assert len(alt) >= 40, arquivo

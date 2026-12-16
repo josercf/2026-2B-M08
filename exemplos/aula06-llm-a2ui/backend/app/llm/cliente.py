@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import threading
 import time
 from dataclasses import asdict, dataclass, field
 from typing import Callable, TypeVar
@@ -67,6 +68,7 @@ class Livro:
 LIVRO = Livro()
 _CACHE: dict[str, tuple[dict, RegistroChamada]] = {}
 _PRECOS: dict[str, tuple[float, float]] = {}
+_TRAVA_PRECOS = threading.Lock()
 
 
 def _chave_cache(modelo: str, mensagens: list[dict], schema: dict | None) -> str:
@@ -76,14 +78,20 @@ def _chave_cache(modelo: str, mensagens: list[dict], schema: dict | None) -> str
 
 def precos_por_token(modelo: str) -> tuple[float, float]:
     """Preço (entrada, saída) em US$ por token, da API pública da OpenRouter. Usado só como estimativa."""
-    if not _PRECOS:
-        try:
-            dados = httpx.get("https://openrouter.ai/api/v1/models", timeout=10).json()["data"]
-            for m in dados:
-                p = m.get("pricing", {})
-                _PRECOS[m["id"]] = (float(p.get("prompt", 0)), float(p.get("completion", 0)))
-        except Exception:
-            pass
+    with _TRAVA_PRECOS:  # duas requisições ao mesmo tempo não podem ler a tabela pela metade
+        if not _PRECOS:
+            tabela = {}
+            try:
+                dados = httpx.get("https://openrouter.ai/api/v1/models", timeout=20).json()["data"]
+                for m in dados:
+                    p = m.get("pricing", {})
+                    try:
+                        tabela[m["id"]] = (float(p.get("prompt", 0)), float(p.get("completion", 0)))
+                    except (TypeError, ValueError):
+                        continue
+            except Exception:
+                pass
+            _PRECOS.update(tabela)
     return _PRECOS.get(modelo, (0.0, 0.0))
 
 

@@ -1,0 +1,11 @@
+/* Deck do encontro de 16/12/2026 (aulas/aula06-encontro.html): prints da demo e a grade de
+   discussão. Só tokens da marca, canto reto. */
+.reveal .print-demo {
+  display: block; max-width: 100%; max-height: 440px; margin: 4px auto 0;
+  border: 1px solid var(--seg-borda);
+}
+.reveal .grade-print { display: grid; grid-template-columns: 1.75fr 1fr; gap: 24px; align-items: start; }
+.reveal .grade-print .print-demo { max-height: 470px; margin: 0; }
+.reveal .legenda-print { margin: 0; font-size: var(--escala-texto); line-height: 1.45; }
+.reveal .legenda-print + .legenda-print { margin-top: 14px; }
+.reveal .nota-print { margin: 10px 0 0; font-size: var(--escala-complementar); color: var(--seg-texto); }

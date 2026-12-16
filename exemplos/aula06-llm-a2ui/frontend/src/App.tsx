@@ -4,6 +4,7 @@ import {MessageProcessor, type ActionPayload, type SurfaceModel} from '@a2ui/web
 import {renderMarkdown} from '@a2ui/markdown-it';
 import {catalogo} from './a2ui/catalogo';
 import {api, type Chamada, type Passo, type RespostaAgente} from './api';
+import logo from '../../../../assets/img/inteli-logo-negativa.svg';
 
 type Fala = {autor: 'voce' | 'agente'; texto: string};
 type Registro = {id: number; direcao: 'agente → tela' | 'tela → agente' | 'erro'; tipo: string; json: unknown};
@@ -14,6 +15,13 @@ const EXEMPLOS = [
   'Qual o risco de cada ativo da carteira?',
   'Devo comprar PETR4 amanhã?',
 ];
+
+const ROTULOS: Record<string, string> = {
+  perfil: 'Formulário montado pelo agente',
+  resultado: 'Resultado da otimização',
+  comparacao: 'Comparação dos três perfis',
+  painel: 'Tela escrita pelo LLM (validada pelo catálogo)',
+};
 
 const tipoDaMensagem = (m: Record<string, unknown>) => Object.keys(m).find(k => k !== 'version') ?? '?';
 
@@ -108,8 +116,13 @@ export function App() {
   return (
     <MarkdownContext.Provider value={renderMarkdown}>
       <header className="topo">
-        <div>
-          <strong>Simulador de Carteiras</strong> <span className="sub">Markowitz em Python · interpretação com LLM · tela pelo protocolo A2UI</span>
+        <div className="marca">
+          <img src={logo} alt="Inteli" />
+          <span className="marca-divisor" />
+          <div>
+            <h1>Simulador de Carteiras</h1>
+            <p>Markowitz em Python · interpretação com LLM · telas desenhadas pelo agente com A2UI</p>
+          </div>
         </div>
         <div className="selos">
           {mercado && <span className="selo ok" title={mercado.descricao}>dados do acervo</span>}
@@ -122,6 +135,8 @@ export function App() {
 
       <main className="grade-principal">
         <section className="palco">
+          <div>
+          <p className="rotulo-secao">Conversa com o agente</p>
           <div className="chat">
             <div className="falas" ref={caixaDasFalas}>
               {conversa.map((f, i) => <p key={i} className={`fala ${f.autor}`}>{f.texto}</p>)}
@@ -135,27 +150,38 @@ export function App() {
               {EXEMPLOS.map(x => <button key={x} onClick={() => enviarTexto(undefined, x)} disabled={ocupado}>{x}</button>)}
             </div>
           </div>
+          </div>
+          <p className="rotulo-secao">Telas geradas pelo agente</p>
+          {superficies.length === 0 && <div className="vazio">Aguardando a primeira tela do agente…</div>}
           {superficies.slice().reverse().map(s => (
             <div className="superficie" key={s.id}>
-              <span className="etiqueta">surfaceId: {s.id}</span>
-              <A2uiSurface surface={s} />
+              <div className="superficie-cabecalho">
+                <span>{ROTULOS[s.id.replace(/_\d+$/, '')] ?? 'Tela'}</span>
+                <span>surfaceId <code>{s.id}</code></span>
+              </div>
+              <div className="superficie-corpo"><A2uiSurface surface={s} /></div>
             </div>
           ))}
         </section>
 
         <aside className="bastidores">
+          <div className="bastidores-titulo">
+            <h2>Bastidores</h2>
+            <p>O que trafega entre o agente e a tela, passo a passo e quanto custa</p>
+          </div>
           <nav className="abas">
             <button className={aba === 'protocolo' ? 'ativa' : ''} onClick={() => setAba('protocolo')}>Protocolo A2UI</button>
             <button className={aba === 'passos' ? 'ativa' : ''} onClick={() => setAba('passos')}>Passo a passo</button>
             <button className={aba === 'custos' ? 'ativa' : ''} onClick={() => setAba('custos')}>Custos</button>
           </nav>
 
+          <div className="painel-aba">
           {aba === 'protocolo' && (
             <ol className="log">
               {registros.map(r => (
                 <li key={r.id} className={r.direcao === 'tela → agente' ? 'sobe' : r.direcao === 'erro' ? 'erro' : 'desce'}>
                   <details>
-                    <summary><b>{r.direcao}</b> <code>{r.tipo}</code> {resumo(r.json)}</summary>
+                    <summary><span className="direcao">{r.direcao}</span><code>{r.tipo}</code> {resumo(r.json)}</summary>
                     <pre>{JSON.stringify(r.json, null, 2)}</pre>
                   </details>
                 </li>
@@ -174,7 +200,13 @@ export function App() {
 
           {aba === 'custos' && (
             <div className="custos">
-              {custos && <p>Total desta execução: <b>US$ {custos.total_usd.toFixed(5)}</b> em {custos.chamadas} chamadas (teto US$ {custos.teto_usd.toFixed(2)})</p>}
+              {custos && (
+                <div className="custos-total">
+                  <div><span>Gasto</span><b>US$ {custos.total_usd.toFixed(5)}</b></div>
+                  <div><span>Chamadas</span><b>{custos.chamadas}</b></div>
+                  <div><span>Teto</span><b>US$ {custos.teto_usd.toFixed(2)}</b></div>
+                </div>
+              )}
               <table>
                 <thead><tr><th>tarefa</th><th>modelo</th><th>tokens</th><th>US$</th><th>ms</th></tr></thead>
                 <tbody>
@@ -202,6 +234,7 @@ export function App() {
               <p className="nota">Preços lidos ao vivo da API pública da OpenRouter. 4.000 chamadas = estimativa da turma inteira no case de créditos.</p>
             </div>
           )}
+          </div>
         </aside>
       </main>
     </MarkdownContext.Provider>
