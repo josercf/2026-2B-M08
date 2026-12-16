@@ -264,7 +264,13 @@ def _post_anthropic(corpo: dict, schema: dict, tentativas: int = 3) -> dict:
                 time.sleep(espera)
                 espera *= 2
                 continue
-            resp.raise_for_status()
+            if resp.status_code >= 400:
+                motivo = _motivo_do_erro(resp)
+                # Modelos recentes podem recusar parâmetros de amostragem: tenta uma vez sem eles.
+                if resp.status_code == 400 and "temperature" in pedido and "temperature" in motivo.lower():
+                    pedido.pop("temperature")
+                    continue
+                raise RuntimeError(f"Anthropic respondeu {resp.status_code}: {motivo}")
             dados = resp.json()
             texto = "".join(b.get("text", "") for b in dados.get("content", []) if b.get("type") == "text")
             uso = dados.get("usage", {})
@@ -279,6 +285,16 @@ def _post_anthropic(corpo: dict, schema: dict, tentativas: int = 3) -> dict:
             time.sleep(espera)
             espera *= 2
     raise RuntimeError("Falha ao chamar a API da Anthropic")
+
+
+def _motivo_do_erro(resp: httpx.Response) -> str:
+    """Mensagem legível do erro do provedor (o corpo JSON traz o motivo real)."""
+    try:
+        dados = resp.json()
+        erro = dados.get("error", dados)
+        return str(erro.get("message") or erro)[:300]
+    except Exception:
+        return resp.text[:300]
 
 
 def _post_com_retentativa(corpo: dict, tentativas: int = 3) -> dict:
@@ -297,7 +313,8 @@ def _post_com_retentativa(corpo: dict, tentativas: int = 3) -> dict:
                 time.sleep(espera)
                 espera *= 2
                 continue
-            resp.raise_for_status()
+            if resp.status_code >= 400:
+                raise RuntimeError(f"OpenRouter respondeu {resp.status_code}: {_motivo_do_erro(resp)}")
             return resp.json()
         except httpx.TransportError:
             if i == tentativas - 1:

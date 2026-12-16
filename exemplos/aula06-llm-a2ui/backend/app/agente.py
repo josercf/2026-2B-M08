@@ -198,7 +198,7 @@ def mensagem(sessao_id: str, texto: str) -> Resposta:
         resp.fala = str(exc)
         return resp
     except Exception as exc:
-        resp.fala = f"Não consegui entender o pedido agora ({str(exc)[:100]}). Use o formulário."
+        resp.fala = f"Não consegui entender o pedido agora ({str(exc)[:300]}). Use o formulário."
         return resp
     resp.chamadas_llm.append(reg)
     resp.passos.append(Passo("LLM", "entender_pedido",
