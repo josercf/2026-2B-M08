@@ -14,6 +14,10 @@ class Config(BaseSettings):
     openrouter_api_key: str = ""
     openrouter_url: str = "https://openrouter.ai/api/v1"
 
+    # Alternativa à OpenRouter: chave direta da Anthropic. Se as duas existirem, vale a OpenRouter.
+    anthropic_api_key: str = ""
+    anthropic_url: str = "https://api.anthropic.com/v1"
+
     modelo_padrao: str = "anthropic/claude-haiku-5.5"
     modelos_reserva: str = "openai/gpt-6-luna,deepseek/deepseek-v4.1-flash"
     modelo_ui_livre: str = "anthropic/claude-sonnet-5.5"
@@ -22,8 +26,16 @@ class Config(BaseSettings):
     peso_maximo: float = 0.40
 
     @property
+    def provedor(self) -> str:
+        if self.openrouter_api_key.strip():
+            return "OpenRouter"
+        if self.anthropic_api_key.strip():
+            return "Anthropic"
+        return "offline"
+
+    @property
     def modo_offline(self) -> bool:
-        return not self.openrouter_api_key.strip()
+        return self.provedor == "offline"
 
     @property
     def lista_reserva(self) -> list[str]:

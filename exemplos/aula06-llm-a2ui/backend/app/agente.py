@@ -182,6 +182,8 @@ def iniciar(sessao_id: str | None) -> Resposta:
                  "ou preencha o formulário.")
     if obter_config().modo_offline:
         resp.fala += " Rodando em modo offline (sem chave de API)."
+    else:
+        resp.fala += f" LLM via {obter_config().provedor}."
     return resp
 
 

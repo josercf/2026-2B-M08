@@ -29,7 +29,7 @@ def listar_ativos():
     base = carregar_precos()
     return {"ativos": base.tickers, "descricao": base.descricao,
             "taxa_livre_risco": "CDI (SGS 12) acumulado na janela comum dos ativos escolhidos",
-            "modo_offline": obter_config().modo_offline}
+            "modo_offline": obter_config().modo_offline, "provedor": obter_config().provedor}
 
 
 # ------------------------------------------------------------- carteiras (sem LLM)
@@ -99,7 +99,7 @@ def acao(corpo: AcaoA2UI, request: Request):
 def custos():
     cfg = obter_config()
     return {**LIVRO.resumo(), "teto_usd": cfg.teto_gasto_usd, "modo_offline": cfg.modo_offline,
-            "modelo_padrao": cfg.modelo_padrao}
+            "modelo_padrao": cfg.modelo_padrao, "provedor": cfg.provedor}
 
 
 @app.get("/api/llm/precos", tags=["LLM"], summary="Preço por milhão de tokens de alguns modelos (OpenRouter, ao vivo)")

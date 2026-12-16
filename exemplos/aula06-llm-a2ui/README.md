@@ -26,7 +26,7 @@ npm install
 npm run dev                                         # abra http://localhost:5173
 ```
 
-Sem chave no `.env`, o backend entra em modo offline: tudo funciona, mas o "LLM" vira um conjunto de regras fixas, e o selo no topo da tela avisa. Fora do acervo, sem a pasta `dados/` ao lado, o backend lê os CSVs pela URL bruta do repositório (`M08_OFFLINE=1` desliga a rede).
+A chave pode ser da OpenRouter (`OPENROUTER_API_KEY`) ou da Anthropic (`ANTHROPIC_API_KEY`); com as duas, vale a OpenRouter. Com a da Anthropic, os modelos `anthropic/...` do `.env` viram os nomes da API direta (`claude-haiku-5-5`, `claude-sonnet-5-5`), o custo é calculado pelo preço público por token e a lista de reserva não se aplica. Sem chave no `.env`, o backend entra em modo offline: tudo funciona, mas o "LLM" vira um conjunto de regras fixas, e o selo no topo da tela avisa. Fora do acervo, sem a pasta `dados/` ao lado, o backend lê os CSVs pela URL bruta do repositório (`M08_OFFLINE=1` desliga a rede).
 
 Testes: `cd backend && M08_OFFLINE=1 pytest -q` (rodam sem internet e sem chave). O frontend importa os tokens da marca de `assets/css/inteli-brand.css`; no repositório do grupo, troque esse import pelo CSS do próprio grupo.
 

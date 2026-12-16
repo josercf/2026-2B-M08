@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import time
 from dataclasses import asdict, dataclass, field
 from typing import Callable, TypeVar
@@ -171,7 +172,7 @@ def chamar_estruturado(
     inicio = time.perf_counter()
     ultimo_erro = ""
     for tentativa in (1, 2):
-        resposta = _post_com_retentativa({
+        corpo = {
             "model": modelo,
             "models": [modelo, *[m for m in cfg.lista_reserva if m != modelo]],
             "messages": conversa,
@@ -182,7 +183,9 @@ def chamar_estruturado(
                 "json_schema": {"name": formato.__name__, "strict": True, "schema": schema},
             },
             "provider": {"require_parameters": True},
-        })
+        }
+        resposta = (_post_com_retentativa(corpo) if cfg.provedor == "OpenRouter"
+                    else _post_anthropic(corpo, schema))
         uso = resposta.get("usage") or {}
         t_in, t_out = int(uso.get("prompt_tokens", 0)), int(uso.get("completion_tokens", 0))
         total_in += t_in
@@ -222,6 +225,60 @@ def _limpar_json(texto: str) -> str:
     if texto.startswith("```"):
         texto = texto.split("\n", 1)[1].rsplit("```", 1)[0]
     return texto
+
+
+def _modelo_anthropic(modelo: str) -> str:
+    """'anthropic/claude-haiku-5.5' (nome da OpenRouter) vira 'claude-haiku-5-5' (nome da API da Anthropic).
+    Modelo de outro fornecedor não existe na Anthropic: cai no Haiku, o mais barato."""
+    if modelo.startswith("anthropic/"):
+        return modelo.split("/", 1)[1].replace(".", "-")
+    return "claude-haiku-5-5"
+
+
+def _post_anthropic(corpo: dict, schema: dict, tentativas: int = 3) -> dict:
+    """Mesma chamada, pela API de Mensagens da Anthropic, devolvida no formato da OpenRouter.
+
+    A Anthropic recebe o schema dentro do prompt de sistema; quem garante o formato
+    continua sendo a validação Pydantic do nosso lado, com a segunda chance de sempre.
+    O custo é calculado com o preço público por token (a resposta traz só os tokens).
+    """
+    cfg = obter_config()
+    sistema = "\n\n".join(m["content"] for m in corpo["messages"] if m["role"] == "system")
+    sistema += ("\n\nResponda SOMENTE com um objeto JSON válido, sem texto antes ou depois e sem "
+                "bloco de código, seguindo este JSON Schema:\n" + json.dumps(schema, ensure_ascii=False))
+    modelo = _modelo_anthropic(corpo["model"])
+    pedido = {
+        "model": modelo,
+        "max_tokens": corpo["max_tokens"],
+        "temperature": corpo["temperature"],
+        "system": sistema,
+        "messages": [m for m in corpo["messages"] if m["role"] != "system"],
+    }
+    cabecalhos = {"x-api-key": cfg.anthropic_api_key, "anthropic-version": "2023-06-01",
+                  "content-type": "application/json"}
+    espera = 1.0
+    for i in range(tentativas):
+        try:
+            resp = httpx.post(f"{cfg.anthropic_url}/messages", json=pedido, headers=cabecalhos, timeout=60)
+            if resp.status_code in (429, 500, 502, 503, 504, 529) and i < tentativas - 1:
+                time.sleep(espera)
+                espera *= 2
+                continue
+            resp.raise_for_status()
+            dados = resp.json()
+            texto = "".join(b.get("text", "") for b in dados.get("content", []) if b.get("type") == "text")
+            uso = dados.get("usage", {})
+            # 'claude-haiku-5-5' volta a 'anthropic/claude-haiku-5.5' para achar o preço na tabela pública
+            nome = "anthropic/" + re.sub(r"-(\d+)-(\d+)$", r"-\1.\2", dados.get("model", modelo))
+            return {"model": nome, "choices": [{"message": {"content": texto}}],
+                    "usage": {"prompt_tokens": uso.get("input_tokens", 0),
+                              "completion_tokens": uso.get("output_tokens", 0)}}
+        except httpx.TransportError:
+            if i == tentativas - 1:
+                raise
+            time.sleep(espera)
+            espera *= 2
+    raise RuntimeError("Falha ao chamar a API da Anthropic")
 
 
 def _post_com_retentativa(corpo: dict, tentativas: int = 3) -> dict:

@@ -25,7 +25,7 @@ export function App() {
   const [passos, setPassos] = useState<Passo[]>([]);
   const [custos, setCustos] = useState<{total_usd: number; chamadas: number; registros: Chamada[]; teto_usd: number} | null>(null);
   const [precos, setPrecos] = useState<{modelos: {modelo: string; entrada_por_milhao: number; saida_por_milhao: number; custo_de_1_interpretacao: number}[]} | null>(null);
-  const [mercado, setMercado] = useState<{descricao: string; modo_offline: boolean} | null>(null);
+  const [mercado, setMercado] = useState<{descricao: string; modo_offline: boolean; provedor: string} | null>(null);
   const [aba, setAba] = useState<'protocolo' | 'passos' | 'custos'>('protocolo');
   const [texto, setTexto] = useState('');
   const [ocupado, setOcupado] = useState(false);
@@ -114,7 +114,7 @@ export function App() {
         <div className="selos">
           {mercado && <span className="selo ok" title={mercado.descricao}>dados do acervo</span>}
           {mercado && <span className={mercado.modo_offline ? 'selo alerta' : 'selo ok'}>
-            {mercado.modo_offline ? 'LLM offline' : 'LLM via OpenRouter'}</span>}
+            {mercado.modo_offline ? 'LLM offline' : `LLM via ${mercado.provedor}`}</span>}
           {custos && <span className="selo">gasto: US$ {custos.total_usd.toFixed(5)}</span>}
           <span className="selo">sessão {sessao || '...'}</span>
         </div>
